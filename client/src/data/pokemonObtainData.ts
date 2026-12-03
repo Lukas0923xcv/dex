@@ -240,6 +240,7 @@ export const THREE_STAR_RAID_EXCLUSIVE_DEX_NRS = new Set<number>([
   899, // Wyrdeer (3-Star Raids & Raid Day)
   900, // Kleavor (3-Star Raids & Raid Day)
   962, // Bombirdier (3-Star Raids)
+  771, // Pyukumuku (3-Star Raids & GO Pass, debuted Tropical Paradise 2026)
 ]);
 
 // ============================================================
@@ -553,7 +554,7 @@ const FORM_OBTAIN_METHODS: Record<string, ObtainMethodDetail[]> = {
     { type: 'special', label: 'Upcoming Meteor Shower', badgeColor: 'slate', description: 'Rolls out in an upcoming "Minior Showers" event window (2026–2027).', available: false }
   ],
   'poke_774_special_yellow': [
-    { type: 'special', label: 'Upcoming Meteor Shower', badgeColor: 'slate', description: 'Rolls out in an upcoming "Minior Showers" event window (2026–2027).', available: false }
+    { type: 'wild', label: 'Meteor Shower (Leonids)', badgeColor: 'emerald', description: 'Debuted during the Leonids meteor shower (November 14–19, 2026). Encountered in the wild in Meteor Form from 5:00 PM to 9:00 PM local time and reveals its Yellow Core upon capture.', available: true }
   ],
   'poke_774_special_blue': [
     { type: 'special', label: 'Upcoming Meteor Shower', badgeColor: 'slate', description: 'Rolls out in an upcoming "Minior Showers" event window (2026–2027).', available: false }
@@ -563,6 +564,11 @@ const FORM_OBTAIN_METHODS: Record<string, ObtainMethodDetail[]> = {
   ],
   'poke_774_special_violet': [
     { type: 'special', label: 'Upcoming Meteor Shower', badgeColor: 'slate', description: 'Rolls out in an upcoming "Minior Showers" event window (2026–2027).', available: false }
+  ],
+
+  // ── Mega Debuts ─────────────────────────────────────────────
+  'poke_36_mega_1_clefable_mega': [
+    { type: 'raid', label: 'Super Mega Raid', badgeColor: 'rose', description: 'Debuted in Super Mega Raids during Clefable Super Mega Raid Day (November 28, 2026), with a boosted Shiny Clefable rate. Mega Evolve a Clefable with Mega Energy to register it.', available: true }
   ],
 
   // ── Research & Event Exclusive Regional Forms ─────────────
@@ -765,7 +771,8 @@ const SPECIAL_NOTES: Record<number, string> = {
   676:  'Furfrou can adopt different trims using form change, several of which are locked to specific real-world regions.',
   720:  'Hoopa Confined and Unbound are obtainable via special events and research storylines.',
   721:  'Volcanion is a Mythical Pokémon obtainable via the "Pressure Rising" Special Research storyline (originally debuted during Pokémon GO Fest 2025).',
-  774:  'Minior (Meteor Form) debuted during the Orionids meteor shower event in October 2026, spawning in the wild from 5:00 PM to 9:00 PM local time. Catching it reveals its Green Core form; other core colors debut in future meteor shower events.',
+  771:  'Pyukumuku debuted (Shiny available) during the Tropical Paradise event (December 1–7, 2026) in 3-Star Raids and as a GO Pass reward.',
+  774:  'Minior (Meteor Form) debuted during the Orionids meteor shower event in October 2026, spawning in the wild from 5:00 PM to 9:00 PM local time. Catching it reveals its Core: Green Core debuted in the Orionids and Yellow Core in the Leonids (November 2026); other core colors debut in future meteor shower events.',
   789:  'Cosmog is a rare reward from special research storylines.',
   794:  'Buzzwole appears in 5-Star Raids in the Americas & Greenland. Remote Raids are globally accessible.',
   795:  'Pheromosa appears in 5-Star Raids in Europe, MEA & India. Remote Raids are globally accessible.',
@@ -1105,6 +1112,8 @@ function buildObtainMethods(pokemon: any): ObtainMethodDetail[] {
       raidDesc = 'Appears as a 3-Star Raid Boss during featured Raid Days and events (cannot be encountered in the wild or evolved normally in GO).';
     } else if (dex === 962) {
       raidDesc = 'Appears exclusively as a 3-Star Raid Boss during featured events (cannot be encountered in the wild).';
+    } else if (dex === 771) {
+      raidDesc = 'Debuted as a 3-Star Raid Boss during the Tropical Paradise event (December 1–7, 2026). Cannot be encountered in the wild.';
     }
     methods.push({
       type: 'raid', label: '3-Star Raid', badgeColor: 'rose',
@@ -1115,6 +1124,13 @@ function buildObtainMethods(pokemon: any): ObtainMethodDetail[] {
       methods.push({
         type: 'research', label: 'Field Research', badgeColor: 'blue',
         description: 'Available as an encounter reward from event-specific Field Research tasks.',
+        available: true
+      });
+    }
+    if (dex === 771) {
+      methods.push({
+        type: 'research', label: 'GO Pass Reward', badgeColor: 'blue',
+        description: 'Encounter reward on the free GO Pass: Tropical Paradise (December 1–7, 2026).',
         available: true
       });
     }

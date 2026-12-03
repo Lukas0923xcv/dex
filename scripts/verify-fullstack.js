@@ -141,8 +141,8 @@ async function main() {
 
     // 3f. Gender Differences & Form Count Validation
     const allFormsRes = await request('http://localhost:3456/api/pokemon?category=form&limit=500');
-    if (allFormsRes.data.length !== 304) {
-      throw new Error(`Expected exactly 304 released forms (203 regional/alternate + 101 gender diffs), got: ${allFormsRes.data.length}`);
+    if (allFormsRes.data.length !== 305) {
+      throw new Error(`Expected exactly 305 released forms (204 regional/alternate + 101 gender diffs), got: ${allFormsRes.data.length}`);
     }
     const genderDiffForms = allFormsRes.data.filter(p => p.isGenderDifference);
     if (genderDiffForms.length !== 101) {
@@ -305,8 +305,8 @@ async function main() {
     const shadowCount = allList.filter(p => p.hasShadow).length;
     console.log(`[TEST 10] Shiny & Shadow counts: Total=${allList.length}, Shinies=${shinyCount}, Shadows=${shadowCount}`);
 
-    if (shinyCount !== 1566) {
-      throw new Error(`Expected exactly 1566 released shiny species/forms, got: ${shinyCount}`);
+    if (shinyCount !== 1568) {
+      throw new Error(`Expected exactly 1568 released shiny species/forms, got: ${shinyCount}`);
     }
     if (shadowCount !== 491) {
       throw new Error(`Expected exactly 491 released shadow species/forms, got: ${shadowCount}`);
