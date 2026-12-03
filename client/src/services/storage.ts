@@ -1606,6 +1606,8 @@ class StorageAdapter {
             filtered.splice(prevIdx + 1, 0, { ...def });
           });
 
+          // Lists not in the saved layout yet are reachable from the Lists picker; they only
+          // appear as tabs once pinned, so the tab bar stays short.
           const storedCollIds = new Set(filtered.filter(t => t.type === 'custom' && t.collectionId).map(t => t.collectionId));
           for (const coll of collections) {
             if (!storedCollIds.has(coll.id)) {
@@ -1614,7 +1616,7 @@ class StorageAdapter {
                 label: coll.name,
                 type: 'custom',
                 collectionId: coll.id,
-                visible: true,
+                visible: false,
                 color: coll.color || '#3b82f6'
               });
             }
@@ -1633,7 +1635,7 @@ class StorageAdapter {
         label: coll.name,
         type: 'custom',
         collectionId: coll.id,
-        visible: true,
+        visible: false,
         color: coll.color || '#3b82f6'
       });
     }

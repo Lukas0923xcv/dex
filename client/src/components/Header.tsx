@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { TrackingMode, CustomCollection, Theme, DashboardTabConfig, UserAccount } from '../types';
-import { Sparkles, Zap, Layers, Bookmark, Settings, CheckCircle2, Sun, Moon, SlidersHorizontal, Flame, Plus, Trash2, User, ChevronDown, Check, Edit2, X, Smartphone, Maximize2, CloudLightning } from 'lucide-react';
+import { Sparkles, Zap, Layers, Bookmark, Settings, CheckCircle2, Sun, Moon, Flame, Plus, Trash2, User, ChevronDown, Check, Edit2, X, Smartphone, Maximize2, CloudLightning } from 'lucide-react';
 import { isRunningStandalone } from '../registerServiceWorker';
+import { CollectionPicker } from './CollectionPicker';
 
 interface HeaderProps {
   mode: TrackingMode;
@@ -19,6 +20,7 @@ interface HeaderProps {
   onToggleTheme: () => void;
   dashboardTabs?: DashboardTabConfig[];
   onDeleteCollection?: (id: string) => Promise<void> | void;
+  onTogglePinCollection?: (id: string) => void;
   accounts?: UserAccount[];
   activeAccountId?: string;
   onSwitchAccount?: (id: string) => void;
@@ -43,6 +45,7 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleTheme,
   dashboardTabs = [],
   onDeleteCollection,
+  onTogglePinCollection,
   accounts = [],
   activeAccountId = 'default',
   onSwitchAccount,
@@ -52,6 +55,12 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [isStandalone, setIsStandalone] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const tabBarRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const active = tabBarRef.current?.querySelector<HTMLElement>('[data-active="true"]');
+    active?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+  }, [mode, activeCollectionId, dashboardTabs]);
 
   useEffect(() => {
     setIsStandalone(isRunningStandalone());
@@ -166,13 +175,19 @@ export const Header: React.FC<HeaderProps> = ({
                 <h1 className="text-base sm:text-xl font-black tracking-tight text-slate-900 dark:text-white leading-tight">
                   GO Dex Tracker
                 </h1>
-                <span className={`text-[10px] font-mono px-1.5 sm:px-2 py-0.5 rounded-full border ${
+                {/* Phones: just a status dot, so the top bar fits the screen */}
+                <span
+                  className={`sm:hidden w-2.5 h-2.5 rounded-full shrink-0 ${isBackendConnected ? 'bg-emerald-500' : 'bg-blue-400'}`}
+                  title={isBackendConnected ? 'SQLite Online' : 'Offline Cache'}
+                  role="img"
+                  aria-label={isBackendConnected ? 'SQLite Online' : 'Offline Cache'}
+                />
+                <span className={`hidden sm:inline text-[10px] font-mono px-2 py-0.5 rounded-full border ${
                   isBackendConnected
                     ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/30'
                     : 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-500/10 dark:text-blue-400 dark:border-blue-500/30'
                 }`}>
-                  <span className="sm:hidden">{isBackendConnected ? '● Online' : '○ Offline'}</span>
-                  <span className="hidden sm:inline">{isBackendConnected ? '● SQLite Online' : '○ Offline Cache'}</span>
+                  {isBackendConnected ? '● SQLite Online' : '○ Offline Cache'}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
@@ -189,12 +204,15 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={() => setIsAccountMenuOpen(prev => !prev)}
                 className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-900/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 font-bold text-xs transition-all shadow-xs cursor-pointer active:scale-95"
-                title="Switch or manage Pokémon GO account"
+                title={`Account: ${activeAccount.name} (switch or manage)`}
+                aria-label={`Account: ${activeAccount.name}`}
               >
                 <div className="w-5 h-5 rounded-full bg-indigo-500/15 dark:bg-indigo-500/25 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-                  <User className="w-3.5 h-3.5" />
+                  {/* Phones show the account's initial instead of its full name */}
+                  <span className="sm:hidden text-[11px] font-black leading-none">{activeAccount.name.trim().charAt(0).toUpperCase() || '?'}</span>
+                  <User className="hidden sm:block w-3.5 h-3.5" />
                 </div>
-                <span className="max-w-[65px] sm:max-w-[150px] truncate">{activeAccount.name}</span>
+                <span className="hidden sm:inline max-w-[150px] truncate">{activeAccount.name}</span>
                 <ChevronDown className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 shrink-0" />
               </button>
 
@@ -360,28 +378,17 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </div>
 
+            {/* On phones "New list" lives in the Lists picker, which keeps this bar from overflowing */}
             <button
               type="button"
               onClick={onOpenCollectionsModal}
-              className="flex items-center justify-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all shadow-md shadow-blue-500/20 cursor-pointer active:scale-95 shrink-0"
+              className="hidden sm:flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all shadow-md shadow-blue-500/20 cursor-pointer active:scale-95 shrink-0"
               title="Create new custom list / collection"
               aria-label="Create new custom list / collection"
             >
-              <Plus className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-              <span className="hidden sm:inline">New List</span>
+              <Plus className="w-3.5 h-3.5" />
+              <span>New List</span>
             </button>
-
-            {onOpenDashboardCustomizer && (
-              <button
-                type="button"
-                onClick={onOpenDashboardCustomizer}
-                className="flex items-center justify-center gap-1.5 p-2 sm:px-3 sm:py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 dark:bg-purple-950/60 dark:hover:bg-purple-900/60 dark:border-purple-800 dark:text-purple-300 font-bold text-xs transition-all shadow-xs cursor-pointer active:scale-95 shrink-0"
-                title="Dashboard anpassen: Tabs anordnen und eigene Listen anheften"
-              >
-                <SlidersHorizontal className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-purple-600 dark:text-purple-400" />
-                <span className="hidden sm:inline">Dashboard anpassen</span>
-              </button>
-            )}
 
             {/* Light / Dark Mode Toggle */}
             <button
@@ -398,11 +405,12 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </button>
 
+            {/* Phones open this from Settings, which keeps the top bar within the screen width */}
             {!isStandalone && onOpenInstallModal && (
               <button
                 type="button"
                 onClick={onOpenInstallModal}
-                className="flex items-center justify-center gap-1.5 p-2 sm:px-2.5 sm:py-2 rounded-xl bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 hover:from-blue-600/20 hover:to-indigo-600/20 border border-blue-200 dark:border-blue-800/70 text-blue-700 dark:text-blue-300 font-bold text-xs transition-all shadow-xs cursor-pointer active:scale-95 shrink-0"
+                className="hidden sm:flex items-center justify-center gap-1.5 sm:px-2.5 sm:py-2 rounded-xl bg-gradient-to-r from-blue-600/10 via-indigo-600/10 to-purple-600/10 hover:from-blue-600/20 hover:to-indigo-600/20 border border-blue-200 dark:border-blue-800/70 text-blue-700 dark:text-blue-300 font-bold text-xs transition-all shadow-xs cursor-pointer active:scale-95 shrink-0"
                 title="Als App installieren (Homescreen & Vollbild)"
               >
                 <Smartphone className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-blue-600 dark:text-blue-400" />
@@ -421,163 +429,133 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Tracking Category Tabs */}
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1.5 pt-0.5 no-scrollbar sm:scrollbar-thin touch-pan-x">
-          {(() => {
-            const tabsToDisplay = (dashboardTabs && dashboardTabs.length > 0
-              ? dashboardTabs
-              : modes.map(m => ({ id: m.id, label: m.label, type: 'preset' as const, visible: true }))
-            ).filter(t => t.visible && t.id !== 'custom');
+        {/* Navigation: dex tabs and pinned lists scroll; the Lists picker stays in reach on the right */}
+        <div className="flex items-center gap-2">
+          <div ref={tabBarRef} className="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1.5 pt-0.5 no-scrollbar sm:scrollbar-thin touch-pan-x">
+            {(() => {
+              const tabsToDisplay = (dashboardTabs && dashboardTabs.length > 0
+                ? dashboardTabs
+                : modes.map(m => ({ id: m.id, label: m.label, type: 'preset' as const, visible: true, collectionId: undefined, color: undefined }))
+              ).filter(t => t.visible && t.id !== 'custom');
 
-            return tabsToDisplay.map((tab) => {
-              if (tab.type === 'custom') {
-                const coll = collections.find(c => c.id === tab.collectionId);
-                const isActive = mode === 'custom' && activeCollectionId === tab.collectionId;
+              return tabsToDisplay.map((tab) => {
+                if (tab.type === 'custom') {
+                  const coll = collections.find(c => c.id === tab.collectionId);
+                  if (!coll) return null;
+                  const isActive = mode === 'custom' && activeCollectionId === coll.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      data-active={isActive}
+                      onClick={() => {
+                        onSelectMode('custom');
+                        onSelectCollection(coll.id);
+                      }}
+                      className={`flex items-center gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 active:scale-95 ${
+                        isActive
+                          ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25 ring-1 ring-blue-400/50'
+                          : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800/80 shadow-xs'
+                      }`}
+                    >
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs"
+                        style={{ backgroundColor: coll.color || tab.color || '#3b82f6' }}
+                      />
+                      <span className="max-w-[11rem] truncate">{coll.name}</span>
+                    </button>
+                  );
+                }
+
+                // Preset tab
+                const preset = modes.find(m => m.id === tab.id);
+                const Icon = preset?.icon || CheckCircle2;
+                const isActive = mode === tab.id;
                 return (
                   <button
                     key={tab.id}
-                    onClick={() => {
-                      onSelectMode('custom');
-                      if (tab.collectionId) {
-                        onSelectCollection(tab.collectionId);
-                      }
-                    }}
+                    data-active={isActive}
+                    onClick={() => onSelectMode(tab.id as TrackingMode)}
                     className={`flex items-center gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 active:scale-95 ${
                       isActive
                         ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25 ring-1 ring-blue-400/50'
                         : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800/80 shadow-xs'
                     }`}
                   >
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0 shadow-xs"
-                      style={{ backgroundColor: coll?.color || tab.color || '#3b82f6' }}
-                    />
-                    <span>{coll ? coll.name : tab.label}</span>
-                    {coll && (
-                      <span
-                        className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
-                          isActive
-                            ? 'bg-blue-700/70 text-blue-100'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
-                        }`}
-                      >
-                        {coll.caughtItems}/{coll.totalItems}
-                      </span>
-                    )}
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-white' : preset?.color || 'text-slate-400'}`} />
+                    <span>{tab.label || preset?.label}</span>
                   </button>
                 );
-              }
+              });
+            })()}
+          </div>
 
-              // Preset tab
-              const preset = modes.find(m => m.id === tab.id);
-              const Icon = preset?.icon || CheckCircle2;
-              const isActive = mode === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => onSelectMode(tab.id as TrackingMode)}
-                  className={`flex items-center gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition-all cursor-pointer shrink-0 active:scale-95 ${
-                    isActive
-                      ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/25 ring-1 ring-blue-400/50'
-                      : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800/80 shadow-xs'
-                  }`}
-                >
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-white' : preset?.color || 'text-slate-400'}`} />
-                  <span>{tab.label || preset?.label}</span>
-                </button>
-              );
-            });
-          })()}
-
-          {/* Add New List Button directly on the main dashboard */}
-          <button
-            type="button"
-            onClick={onOpenCollectionsModal}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 dark:text-blue-300 border border-dashed border-blue-300 dark:border-blue-700/80 transition-all cursor-pointer whitespace-nowrap shadow-xs shrink-0"
-            title="Create new custom collection / list"
-          >
-            <Plus className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            <span>New List</span>
-          </button>
-
-          {onOpenDashboardCustomizer && (
-            <button
-              type="button"
-              onClick={onOpenDashboardCustomizer}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white bg-slate-100/70 dark:bg-slate-900/40 hover:bg-slate-200/80 dark:hover:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-700/80 transition-all cursor-pointer shrink-0 ml-auto"
-              title="Customize Dashboard: arrange tabs and pin custom lists"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-              <span className="hidden sm:inline">Customize Tabs</span>
-            </button>
-          )}
+          <div className="pb-1.5 pt-0.5 shrink-0">
+            <CollectionPicker
+              collections={collections}
+              activeCollectionId={activeCollectionId}
+              isCustomMode={mode === 'custom'}
+              pinnedCollectionIds={new Set(
+                dashboardTabs.filter(t => t.type === 'custom' && t.visible && t.collectionId).map(t => t.collectionId as string)
+              )}
+              onSelectCollection={(id) => {
+                onSelectMode('custom');
+                onSelectCollection(id);
+              }}
+              onTogglePin={onTogglePinCollection}
+              onCreateCollection={onOpenCollectionsModal}
+              onCustomizeTabs={onOpenDashboardCustomizer}
+            />
+          </div>
         </div>
 
-        {/* Subheader when in Custom Collections mode */}
-        {mode === 'custom' && (
-          <div className="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800/60 flex items-center justify-between gap-3 overflow-x-auto">
-            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin">
-              {collections.map((coll) => (
-                <button
-                  key={coll.id}
-                  onClick={() => onSelectCollection(coll.id)}
-                  className={`flex items-center gap-2 px-3 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                    activeCollectionId === coll.id
-                      ? 'bg-blue-50 dark:bg-slate-800 text-blue-900 dark:text-white border border-blue-400 dark:border-blue-500/60 shadow-xs font-bold'
-                      : 'bg-white dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-800'
-                  }`}
-                >
-                  <span
-                    className="w-2.5 h-2.5 rounded-full"
-                    style={{ backgroundColor: coll.color || '#3b82f6' }}
-                  />
-                  <span>{coll.name}</span>
-                  <span className="text-[10px] font-mono text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-950/60 px-1.5 py-0.2 rounded">
-                    {coll.caughtItems}/{coll.totalItems}
-                  </span>
-                </button>
-              ))}
-            </div>
+        {/* Current list: name and actions (switching lists happens in the Lists picker) */}
+        {mode === 'custom' && (() => {
+          const activeColl = collections.find(c => c.id === activeCollectionId);
+          if (!activeColl) return null;
+          return (
+            <div className="mt-2 pt-2.5 border-t border-slate-200 dark:border-slate-800/60 flex items-center justify-between gap-3">
+              <div className="min-w-0 flex items-center gap-2">
+                <span
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
+                  style={{ backgroundColor: activeColl.color || '#3b82f6' }}
+                />
+                <span className="text-sm font-bold text-slate-900 dark:text-white truncate">{activeColl.name}</span>
+                {activeColl.description && (
+                  <span className="hidden md:inline text-xs text-slate-500 dark:text-slate-400 truncate">· {activeColl.description}</span>
+                )}
+              </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              {onOpenCollectionEditor && activeCollectionId && (
-                <button
-                  type="button"
-                  onClick={onOpenCollectionEditor}
-                  className="px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
-                  title="Select which Pokémon should be included in this list"
-                >
-                  <Bookmark className="w-3.5 h-3.5" />
-                  <span>Select Pokémon</span>
-                </button>
-              )}
-              {onDeleteCollection && activeCollectionId && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const activeColl = collections.find(c => c.id === activeCollectionId);
-                    const name = activeColl?.name ? `"${activeColl.name}"` : 'this collection';
-                    if (window.confirm(`Are you sure you want to delete collection ${name}?`)) {
-                      onDeleteCollection(activeCollectionId);
-                    }
-                  }}
-                  className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800/80 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
-                  title="Delete active collection"
-                >
-                  <Trash2 className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
-                  <span className="hidden sm:inline">Delete list</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={onOpenCollectionsModal}
-                className="px-3 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
-              >
-                + Manage Lists
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {onOpenCollectionEditor && (
+                  <button
+                    type="button"
+                    onClick={onOpenCollectionEditor}
+                    className="px-2.5 sm:px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
+                    title="Select which Pokémon should be included in this list"
+                  >
+                    <Bookmark className="w-3.5 h-3.5" />
+                    <span>Select Pokémon</span>
+                  </button>
+                )}
+                {onDeleteCollection && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Are you sure you want to delete collection "${activeColl.name}"?`)) {
+                        onDeleteCollection(activeColl.id);
+                      }
+                    }}
+                    className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 dark:text-rose-400 border border-rose-200 dark:border-rose-800/80 rounded-lg transition-colors cursor-pointer"
+                    title="Delete this list"
+                    aria-label={`Delete list ${activeColl.name}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
       </div>
     </header>
   );

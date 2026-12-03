@@ -98,6 +98,18 @@ export const App: React.FC = () => {
     setDashboardTabs(newTabs);
   };
 
+  // Pin / unpin a list as a tab (from the Lists picker)
+  const handleTogglePinCollection = (collectionId: string) => {
+    const coll = collections.find(c => c.id === collectionId);
+    if (!coll) return;
+    const tabId = `custom:${collectionId}`;
+    const exists = dashboardTabs.some(t => t.id === tabId);
+    const next: DashboardTabConfig[] = exists
+      ? dashboardTabs.map(t => (t.id === tabId ? { ...t, visible: !t.visible } : t))
+      : [...dashboardTabs, { id: tabId, label: coll.name, type: 'custom', collectionId, visible: true, color: coll.color || '#3b82f6' }];
+    handleSaveDashboardTabs(next);
+  };
+
   const activeCollection = collections.find(c => c.id === filters.activeCollectionId);
 
   const handleOpenDashboardCustomizer = async () => {
@@ -205,6 +217,7 @@ export const App: React.FC = () => {
         onToggleTheme={toggleTheme}
         dashboardTabs={dashboardTabs}
         onDeleteCollection={deleteCollection}
+        onTogglePinCollection={handleTogglePinCollection}
         accounts={accounts}
         activeAccountId={activeAccountId}
         onSwitchAccount={switchAccount}
