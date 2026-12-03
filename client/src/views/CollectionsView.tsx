@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowUpDown, List, Pin, Plus, Search, X } from 'lucide-react';
 import { CustomCollection } from '../types';
-import { LIST_TYPE_LABELS, listTypeOf, useApp } from '../context/AppContext';
-import { EmptyState, Progress } from '../components/ui';
+import { LIST_TYPE_LABELS, VIEW_META, listTypeOf, useApp } from '../context/AppContext';
+import { EmptyState, Progress, ViewBadge } from '../components/ui';
 import { ListSort, listPercent, sortLists } from '../components/Switcher';
 
 const SORT_LABEL: Record<ListSort, string> = { recent: 'Recent', name: 'Name', progress: 'Progress' };
@@ -95,14 +95,18 @@ export const CollectionsView: React.FC = () => {
                   key={v.mode}
                   type="button"
                   onClick={() => selectPreset(v.mode)}
-                  className={`text-left rounded-[12px] px-3 pt-2.5 pb-3 ${current ? 'border-2 border-accent bg-surface px-[11px] pt-[9px] pb-[11px]' : 'bg-surface-2 hover:bg-surface-3'}`}
+                  className="vcard"
+                  style={{ '--vc': VIEW_META[v.mode].color } as React.CSSProperties}
                   aria-current={current ? 'page' : undefined}
                 >
                   <span className="flex items-center gap-2 mb-2">
-                    <span className="flex-1 font-semibold text-[15px] truncate">{v.label}</span>
-                    <span className="tnum text-[12px] text-ink-2">{st.percentage}%</span>
+                    <ViewBadge color={VIEW_META[v.mode].color} icon={VIEW_META[v.mode].icon} />
+                    <span className="flex-1 min-w-0 font-semibold text-[15px] truncate">{v.label}</span>
                   </span>
-                  <Progress value={st.percentage} shiny={v.mode === 'shiny'} thin />
+                  <span className="flex items-center gap-2">
+                    <Progress value={st.percentage} color={VIEW_META[v.mode].color} thin className="flex-1" />
+                    <span className="tnum text-[12px] font-semibold">{st.percentage}%</span>
+                  </span>
                 </button>
               );
             })}

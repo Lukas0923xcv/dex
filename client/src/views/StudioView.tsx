@@ -5,7 +5,7 @@ import { LIST_COLORS, LIST_TYPE_LABELS, useApp } from '../context/AppContext';
 import { AI_PROMPT_TEMPLATE, DexListCollectionSpec, parseDexListText, resolveDexListCollection } from '../utils/dexListImport';
 import { isPokemonInRegion } from '../utils/regions';
 import { REGIONS } from '../components/FilterPanel';
-import { Segmented, dexNo, fmt } from '../components/ui';
+import { Segmented, dexNo, fmt, typeVars } from '../components/ui';
 import { Sprite, splitName } from '../components/PokemonCard';
 
 type DraftType = 'normal' | 'shiny' | 'lucky' | 'shadow' | 'purified' | 'mega' | 'dynamax' | 'gigantamax' | 'event';
@@ -44,7 +44,7 @@ function joinNumbers(nums: number[]): string {
 const SpriteStrip: React.FC<{ pokemon: Pokemon[]; max?: number }> = ({ pokemon, max = 4 }) => (
   <span className="flex items-center gap-1">
     {pokemon.slice(0, max).map(p => (
-      <span key={p.id} className="well !w-10 !h-10"><Sprite pokemon={p} shiny={false} className="w-9 h-9 object-contain" /></span>
+      <span key={p.id} className="well tw !w-10 !h-10" style={typeVars(p.type1, p.type2)}><Sprite pokemon={p} shiny={false} className="w-9 h-9 object-contain" /></span>
     ))}
     {pokemon.length > max && <span className="text-[12px] text-ink-2 tnum pl-1">+{fmt(pokemon.length - max)}</span>}
   </span>
@@ -192,7 +192,7 @@ const NewListForm: React.FC<{ desktop: boolean }> = ({ desktop }) => {
           {selected.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
               {selected.slice(0, 11).map(p => (
-                <div key={p.id} className="pcard is-c !w-[76px] !h-[86px] !pt-2" title={p.name}>
+                <div key={p.id} className="pcard is-c !w-[76px] !h-[86px] !pt-2" title={p.name} style={typeVars(p.type1, p.type2)}>
                   <span className="well !w-11 !h-11"><Sprite pokemon={p} shiny={false} className="sprite !w-10 !h-10" /></span>
                   <span className="nm !text-[11px]">{splitName(p.name)[0]}</span>
                 </div>

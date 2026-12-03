@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Check, Flame, Info, Sparkles } from 'lucide-react';
 import { Pokemon } from '../types';
 import { getEffectiveSprite } from '../utils/typeColors';
-import { dexNo, typeClass, TypeBadges } from './ui';
+import { dexNo, typeClass, TypeBadges, typeVars } from './ui';
 
 export type CardState = 'none' | 'caught' | 'shiny';
 
@@ -65,6 +65,7 @@ export const PokemonCard: React.FC<PokemonCardProps> = React.memo(({ pokemon: p,
       aria-pressed={state !== 'none'}
       aria-label={`${dexNo(p.dexNr)} ${p.name}, ${stateText}${shadow ? ', shadow caught' : ''}`}
       className={cls}
+      style={typeVars(p.type1, p.type2)}
     >
       <span className="cn">{dexNo(p.dexNr)}</span>
       <span className="cb" aria-hidden="true">

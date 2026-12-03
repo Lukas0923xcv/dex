@@ -8,7 +8,7 @@ import { useApp } from '../context/AppContext';
 import { storage } from '../services/storage';
 import { getPokemonDetailInfo } from '../data/pokemonObtainData';
 import { compareFormsWithinSpecies } from '../utils/formSorting';
-import { Sheet, TypeBadges, dexNo, fmt } from './ui';
+import { Sheet, TypeBadges, dexNo, fmt, typeVars } from './ui';
 import { Sprite, splitName } from './PokemonCard';
 
 const METHOD_ICON: Record<string, React.FC<{ className?: string }>> = {
@@ -128,7 +128,7 @@ export const PokemonDetail: React.FC<{ pokemon: Pokemon | null; onClose: () => v
   const hero = (
     <div className="flex flex-col items-center text-center">
       <div className="relative">
-        <span className="well w-[148px] h-[148px] lg:w-[200px] lg:h-[200px]">
+        <span className="well tw w-[148px] h-[148px] lg:w-[200px] lg:h-[200px]" style={typeVars(p.type1, p.type2)}>
           <Sprite pokemon={p} shiny={showShiny} className="w-[120px] h-[120px] lg:w-[168px] lg:h-[168px] object-contain" />
         </span>
         {p.hasShiny && (

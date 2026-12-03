@@ -1,4 +1,6 @@
+import type React from 'react';
 import { createContext, useContext } from 'react';
+import { BookOpen, CircleDot, Flame, Gem, Mountain, Shapes, Shirt, Sparkles } from 'lucide-react';
 import { CustomCollection, DashboardTabConfig, Pokemon } from '../types';
 import { useDex } from '../hooks/useDex';
 import { PresetMode, ViewStat } from '../utils/viewPools';
@@ -76,6 +78,18 @@ export const PRESET_LABELS: Record<PresetMode, string> = {
   gigantamax: 'Gigantamax',
   form: 'All Forms',
   costume: 'Costumes',
+};
+
+/** Identity colour and icon of each built-in view (sidebar, header panel, Lists page) */
+export const VIEW_META: Record<PresetMode, { color: string; icon: React.FC<{ className?: string }> }> = {
+  standard: { color: '#0E9F7E', icon: BookOpen },
+  shiny: { color: '#D69A12', icon: Sparkles },
+  shadow: { color: '#7A4FD8', icon: Flame },
+  mega: { color: '#E0559A', icon: Gem },
+  dynamax: { color: '#E5484D', icon: CircleDot },
+  gigantamax: { color: '#F07A2E', icon: Mountain },
+  form: { color: '#3E8BEA', icon: Shapes },
+  costume: { color: '#C0339B', icon: Shirt },
 };
 
 export const LIST_TYPE_LABELS: Record<string, string> = {

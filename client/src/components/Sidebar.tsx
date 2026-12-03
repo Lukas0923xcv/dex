@@ -1,7 +1,7 @@
 import React from 'react';
 import { ChevronsUpDown, List, Plus, SquarePlus, Settings } from 'lucide-react';
-import { useApp } from '../context/AppContext';
-import { Avatar } from './ui';
+import { VIEW_META, useApp } from '../context/AppContext';
+import { Avatar, ViewBadge } from './ui';
 import { LogoMark } from './Logo';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -53,9 +53,11 @@ export const Sidebar: React.FC = () => {
             key={v.mode}
             type="button"
             className="si"
+            style={{ '--vc': VIEW_META[v.mode].color } as React.CSSProperties}
             aria-current={onDex && mode === v.mode ? 'page' : undefined}
             onClick={() => selectPreset(v.mode)}
           >
+            <ViewBadge color={VIEW_META[v.mode].color} icon={VIEW_META[v.mode].icon} />
             {v.label}
             <span className="r">{viewStats[v.mode].percentage}%</span>
           </button>
@@ -67,6 +69,7 @@ export const Sidebar: React.FC = () => {
             key={c.id}
             type="button"
             className="si"
+            style={{ '--vc': c.color } as React.CSSProperties}
             aria-current={onDex && mode === 'custom' && activeCollection?.id === c.id ? 'page' : undefined}
             onClick={() => selectCollection(c.id)}
             title={c.name}

@@ -189,7 +189,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   }
   .seg button:hover { color: var(--text); }
-  .seg button[aria-pressed='true'] { background: var(--surface); color: var(--text); box-shadow: var(--e1); }
+  .seg button[aria-pressed='true'] { background: var(--surface); color: var(--accent-text); box-shadow: var(--e1); }
   html.dark .seg button[aria-pressed='true'] { background: var(--surface-3); }
   .seg.sm button { height: 30px; font-size: 13px; }
 
@@ -201,7 +201,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   }
   .chip::after { content: ''; position: absolute; inset: -4px 0; }
   .chip:hover { background: var(--surface-2); }
-  .chip[aria-pressed='true'] { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .chip[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .chip[aria-pressed='true']:hover { background: var(--accent-hover); }
   .chip .n { font-size: 12px; color: var(--text-2); }
   .chip[aria-pressed='true'] .n { color: inherit; opacity: .7; }
   .chip.sm { height: 30px; padding: 0 10px; font-size: 13px; }
@@ -233,17 +234,56 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .prog > i { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width .3s ease; }
   .prog.shiny > i { background: var(--shiny-ring); }
   .prog.thin { height: 4px; }
+  .prog.lg { height: 10px; }
+
+  /* View identity: icon tile, header panel, view cards */
+  .vi {
+    display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; flex: none;
+    color: var(--vc); background: var(--surface-2); background: color-mix(in srgb, var(--vc) 17%, transparent);
+  }
+  .vi svg { width: 14px; height: 14px; }
+  .vi .vi-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--vc); }
+  .vi.lg { width: 34px; height: 34px; border-radius: 10px; }
+  .vi.lg svg { width: 19px; height: 19px; }
+  html.dark .vi { color: color-mix(in srgb, var(--vc) 70%, #fff); background: color-mix(in srgb, var(--vc) 24%, transparent); }
+  .hero {
+    position: relative; overflow: hidden; border-radius: 20px; padding: 22px 24px 20px;
+    background: var(--surface); border: 1px solid var(--border);
+    background: linear-gradient(115deg, color-mix(in srgb, var(--vc) 24%, var(--surface)) 0%, color-mix(in srgb, var(--vc) 8%, var(--surface)) 52%, var(--surface) 100%);
+    border-color: color-mix(in srgb, var(--vc) 30%, var(--border));
+  }
+  .hero > * { position: relative; }
+  .hero .deco { position: absolute; right: 28px; top: -34px; width: 170px; height: 170px; color: var(--vc); opacity: .11; transform: rotate(-12deg); pointer-events: none; }
+  .hero .cap, .hero-ph .cap { color: color-mix(in srgb, var(--vc) 75%, var(--text)); }
+  .hero .prog, .hero-ph .prog { background: color-mix(in srgb, var(--vc) 18%, var(--surface-3)); }
+  .hero-ph {
+    background: var(--bg);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--vc) 22%, var(--bg)) 0%, color-mix(in srgb, var(--vc) 7%, var(--bg)) 75%, var(--bg) 100%);
+  }
+  .vcard {
+    text-align: left; border-radius: 14px; padding: 10px 12px 12px; border: 1px solid var(--border);
+    background: var(--surface-2); background: color-mix(in srgb, var(--vc) 11%, var(--surface));
+    border-color: color-mix(in srgb, var(--vc) 24%, var(--border));
+  }
+  .vcard:hover { background: color-mix(in srgb, var(--vc) 17%, var(--surface)); }
+  .vcard[aria-current='page'] { border: 2px solid var(--vc); padding: 9px 11px 11px; }
+  .vcard .prog { background: color-mix(in srgb, var(--vc) 18%, var(--surface-3)); }
 
   /* Pokémon card */
   .well { display: grid; place-items: center; border-radius: 50%; background: var(--well); flex: none; }
+  .well.tw { background: color-mix(in srgb, var(--t1, #9C9B86) 20%, var(--surface)); }
+  .well.tw.dim > img { filter: saturate(.7); opacity: .75; }
   .pcard {
+    --t1: #9C9B86; --t2: var(--t1);
     position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px;
     padding: 20px 3px 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border);
+    background: linear-gradient(170deg, color-mix(in srgb, var(--t1) 12%, var(--surface)) 0%, var(--surface) 55%, color-mix(in srgb, var(--t2) 9%, var(--surface)) 100%);
+    border-color: color-mix(in srgb, var(--t1) 20%, var(--border));
     cursor: pointer; text-align: center; width: 100%; min-width: 0; transition: transform .08s, border-color .12s;
     user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
     content-visibility: auto; contain-intrinsic-size: auto 112px;
   }
-  .pcard:hover { border-color: var(--border-strong); }
+  .pcard:hover { border-color: color-mix(in srgb, var(--t1) 55%, var(--border)); }
   .pcard:active { transform: scale(.96); }
   .pcard .cn {
     position: absolute; top: 6px; left: 8px; font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums;
@@ -263,12 +303,23 @@ button, input, select, textarea { font: inherit; color: inherit; }
   }
   .pcard .pips { display: flex; gap: 4px; height: 8px; }
   .pcard .tys { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; min-height: 20px; }
-  .pcard .well { width: 60px; height: 60px; }
+  .pcard .well { width: 60px; height: 60px; background: color-mix(in srgb, var(--t1) 17%, transparent); }
   .pcard .sprite { width: 52px; height: 52px; object-fit: contain; pointer-events: none; }
-  .pcard:not(.is-c):not(.is-s) .sprite { filter: grayscale(1); opacity: .38; }
-  .pcard.is-c { background: var(--caught-bg); border-color: var(--caught-edge); }
+  .pcard:not(.is-c):not(.is-s) .sprite { filter: saturate(.7); opacity: .7; }
+  .pcard.is-c {
+    background: var(--caught-bg); border-color: var(--caught-edge);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--t1) 40%, var(--surface)) 0%, color-mix(in srgb, var(--t2) 26%, var(--surface)) 100%);
+    border-color: color-mix(in srgb, var(--t1) 60%, var(--surface)); box-shadow: var(--e1);
+  }
+  .pcard.is-c .well, .pcard.is-s .well { background: color-mix(in srgb, var(--surface) 58%, transparent); }
+  html.dark .pcard.is-c .well, html.dark .pcard.is-s .well { background: rgba(255, 255, 255, .09); }
+  .pcard.is-c .cn, .pcard.is-s .cn { color: var(--text); }
   .pcard.is-c .cb { display: grid; }
-  .pcard.is-s { background: var(--shiny-bg); border-color: var(--shiny-edge); }
+  .pcard.is-s {
+    background: var(--shiny-bg); border-color: var(--shiny-edge);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--shiny-ring) 45%, var(--surface)) 0%, color-mix(in srgb, var(--t1) 22%, var(--surface)) 100%);
+    border-color: var(--shiny-ring); box-shadow: var(--e1);
+  }
   .pcard.is-s .cb { display: grid; background: var(--shiny-ring); color: #1B1200; }
   .pcard .sh {
     position: absolute; bottom: 5px; right: 5px; display: none; place-items: center; width: 20px; height: 20px;
@@ -282,7 +333,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .pcard .info:hover { color: var(--text); border-color: var(--border-strong); }
   @media (hover: hover) and (pointer: fine) {
     .pcard:hover .info, .pcard:focus-visible .info { display: grid; }
-    .pcard:not(.is-c):not(.is-s):hover .sprite { opacity: .6; }
+    .pcard:not(.is-c):not(.is-s):hover .sprite { opacity: .95; filter: none; }
   }
   .pcard.is-u { background: transparent; border-style: dashed; border-color: var(--border-strong); cursor: not-allowed; }
   .pcard.is-u .sprite { opacity: .14; }
@@ -330,7 +381,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
     color: var(--text-2); font-size: 14px; font-weight: 500; white-space: nowrap; text-align: left; cursor: pointer;
   }
   .si:hover { background: var(--surface-2); color: var(--text); }
-  .si[aria-current='page'] { background: var(--surface-2); color: var(--text); font-weight: 600; }
+  .si[aria-current='page'] {
+    background: var(--surface-2); color: var(--text); font-weight: 600;
+    background: color-mix(in srgb, var(--vc, var(--accent)) 15%, var(--surface));
+  }
+  .si[aria-current='page'] .r { color: var(--text); font-weight: 700; }
   .si .r { margin-left: auto; font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--text-2); font-weight: 500; }
   .si .sq, .sq { width: 10px; height: 10px; border-radius: 3px; flex: none; }
   .av { display: grid; place-items: center; border-radius: 50%; font-weight: 700; color: #fff; flex: none; position: relative; }

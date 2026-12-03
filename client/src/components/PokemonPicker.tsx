@@ -5,7 +5,7 @@ import { PickerTarget, useApp } from '../context/AppContext';
 import { storage } from '../services/storage';
 import { isPokemonInRegion } from '../utils/regions';
 import { REGIONS } from './FilterPanel';
-import { Sheet, dexNo, fmt } from './ui';
+import { Sheet, dexNo, fmt, typeVars } from './ui';
 import { Sprite, splitName } from './PokemonCard';
 
 type Category = 'all' | 'standard' | 'form' | 'mega' | 'dynamax' | 'gigantamax' | 'costume' | 'shadow';
@@ -181,6 +181,7 @@ export const PokemonPicker: React.FC<{ target: PickerTarget | null; onClose: () 
               aria-pressed={on}
               onClick={() => toggle(p.id)}
               className={`pcard !pt-5 ${on ? 'is-c' : ''}`}
+              style={typeVars(p.type1, p.type2)}
               title={p.name}
             >
               <span className="cn">{dexNo(p.dexNr)}</span>

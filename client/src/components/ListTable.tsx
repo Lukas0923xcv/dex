@@ -4,7 +4,7 @@ import { Pokemon, ProgressFeature } from '../types';
 import { useApp } from '../context/AppContext';
 import { useCardStateFn } from './PokemonGrid';
 import { Sprite, splitName } from './PokemonCard';
-import { dexNo, MenuButton, TypeBadges } from './ui';
+import { dexNo, MenuButton, TypeBadges, typeVars } from './ui';
 
 interface TrackerDef {
   key: string;
@@ -136,7 +136,7 @@ export const ListTable: React.FC<{ pokemonList: Pokemon[] }> = ({ pokemonList })
                   <td className="pl-5 tnum text-[14px] text-ink-2">#{dexNo(p.dexNr)}</td>
                   <td className="py-2">
                     <button type="button" className="flex items-center gap-3 text-left" onClick={() => openDetail(p)}>
-                      <span className="well w-9 h-9"><Sprite pokemon={p} shiny={shinyView} className="w-8 h-8 object-contain" /></span>
+                      <span className="well tw w-9 h-9" style={typeVars(p.type1, p.type2)}><Sprite pokemon={p} shiny={shinyView} className="w-8 h-8 object-contain" /></span>
                       <span className="min-w-0">
                         <span className="block font-semibold text-[14px] truncate">{name}</span>
                         {form && <span className="block text-[12px] text-ink-2 truncate">{form}</span>}
@@ -165,7 +165,7 @@ export const ListTable: React.FC<{ pokemonList: Pokemon[] }> = ({ pokemonList })
         return (
           <div key={p.id} className="px-4 py-3 border-b border-line [content-visibility:auto] [contain-intrinsic-size:auto_112px]">
             <div className="flex items-center gap-3">
-              <button type="button" className="well w-12 h-12" onClick={() => openDetail(p)} aria-label={`Details for ${p.name}`}>
+              <button type="button" className="well tw w-12 h-12" style={typeVars(p.type1, p.type2)} onClick={() => openDetail(p)} aria-label={`Details for ${p.name}`}>
                 <Sprite pokemon={p} shiny={shinyView} className="w-10 h-10 object-contain" />
               </button>
               <div className="flex-1 min-w-0">
