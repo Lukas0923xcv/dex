@@ -56,6 +56,7 @@ async function cacheFirst(request, cacheName, maxEntries, fetchRequest = request
 const PRECACHE_ASSETS = [
   './',
   './index.html',
+  './theme-init.js',
   './manifest.json',
   './apple-touch-icon.png',
   './favicon.ico',
