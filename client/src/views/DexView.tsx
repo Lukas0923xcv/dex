@@ -3,13 +3,14 @@ import {
   ArrowUpDown, Braces, Check, ChevronDown, Download, LayoutGrid, List as ListIcon, MoreHorizontal, Pencil, Pin,
   PinOff, Plus, Search, SlidersHorizontal, Trash2, X, Undo2, Eye
 } from 'lucide-react';
-import { useApp, LIST_TYPE_LABELS, listTypeOf } from '../context/AppContext';
+import { useApp, LIST_TYPE_LABELS, VIEW_META, listTypeOf } from '../context/AppContext';
+import { PresetMode } from '../utils/viewPools';
 import { PokemonGrid } from '../components/PokemonGrid';
 import { ListTable, useTrackers } from '../components/ListTable';
 import {
   FilterSheet, FilterSidePanel, REGIONS, SORTS, regionLabel, resetSecondaryFilters, useActiveFilterChips, useFilterCount
 } from '../components/FilterPanel';
-import { Avatar, EmptyState, MenuButton, Progress, Segmented, downloadJson, fmt, slug, today } from '../components/ui';
+import { Avatar, EmptyState, MenuButton, Progress, Segmented, ViewBadge, downloadJson, fmt, slug, today } from '../components/ui';
 import { StatusFilter } from '../types';
 
 /** Small edit distance for "Did you mean …?" */
@@ -49,7 +50,10 @@ export const DexView: React.FC = () => {
   const list = isList ? activeCollection : undefined;
   const listType = list ? listTypeOf(list) : 'normal';
   const isShinyView = mode === 'shiny' || Boolean(list?.trackShiny);
-  const progressColor = list ? list.color : undefined;
+  const viewMeta = !list && mode !== 'custom' ? VIEW_META[mode as PresetMode] : undefined;
+  const progressColor = list ? list.color : (viewMeta?.color || 'var(--accent)');
+  const heroStyle = { '--vc': progressColor } as React.CSSProperties;
+  const ViewIcon = viewMeta?.icon;
   const chips = useActiveFilterChips();
   const filterCountDesktop = useFilterCount(false);
   const filterCountPhone = useFilterCount(true);
@@ -257,12 +261,12 @@ export const DexView: React.FC = () => {
   // ---------- Phone ----------
   if (!isDesktop) {
     return (
-      <div className="px-4 pt-[max(16px,env(safe-area-inset-top))]">
-        <header className="mb-3">
+      <div className="px-4">
+        <header className="hero-ph -mx-4 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-3 mb-3" style={heroStyle}>
           <div className="flex items-start gap-3">
             <button type="button" className="flex-1 min-w-0 text-left" onClick={() => setPage('lists')} aria-label={`${currentTitle}. Switch view or list`}>
               <span className="flex items-center gap-2 min-w-0">
-                {list && <span className="sq !w-3 !h-3" style={{ background: list.color }} />}
+                {list ? <span className="sq !w-3 !h-3" style={{ background: list.color }} /> : viewMeta && <ViewBadge color={viewMeta.color} icon={viewMeta.icon} />}
                 <span className="dsp text-[24px] leading-[30px] font-bold truncate">{currentTitle}</span>
                 <ChevronDown className="w-5 h-5 flex-none" />
               </span>
@@ -272,7 +276,7 @@ export const DexView: React.FC = () => {
               <Avatar name={account?.name || 'Main'} seed={account?.id} size={40} status={storageStatus.isBackendConnected ? 'online' : 'offline'} />
             </button>
           </div>
-          <Progress value={currentViewStats.percentage} shiny={isShinyView && !list} color={progressColor} thin className="mt-2.5" label={`${currentTitle} progress`} />
+          <Progress value={currentViewStats.percentage} color={progressColor} className="mt-2.5" label={`${currentTitle} progress`} />
         </header>
 
         {list && (
@@ -332,16 +336,17 @@ export const DexView: React.FC = () => {
   return (
     <div className="flex min-w-0">
       <div className="flex-1 min-w-0 px-8 pt-7 pb-16">
-        <header className="mb-6">
+        <header className="hero mb-5" style={heroStyle}>
+          {ViewIcon && <span className="deco" aria-hidden="true"><ViewIcon className="w-full h-full" /></span>}
           <div className="cap mb-1.5">{eyebrow}</div>
           <div className="flex items-center gap-3 min-w-0">
-            {list && <span className="sq !w-3.5 !h-3.5" style={{ background: list.color }} />}
+            {list ? <span className="sq !w-3.5 !h-3.5" style={{ background: list.color }} /> : viewMeta && <ViewBadge color={viewMeta.color} icon={viewMeta.icon} large />}
             <h1 className="dsp text-[32px] leading-[36px] font-bold truncate">{currentTitle}</h1>
           </div>
           {list?.description && <p className="text-[15px] text-ink-2 mt-2 max-w-[640px]">{list.description}</p>}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 mt-3">
             <div className="flex items-center gap-3 flex-1 min-w-[280px]">
-              <Progress value={currentViewStats.percentage} shiny={isShinyView && !list} color={progressColor} className="w-[300px] max-w-[45%]" label={`${currentTitle} progress`} />
+              <Progress value={currentViewStats.percentage} color={progressColor} className="lg w-[340px] max-w-[50%]" label={`${currentTitle} progress`} />
               {progressText}
             </div>
             <div className="flex items-center gap-2">

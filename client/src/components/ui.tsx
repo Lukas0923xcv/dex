@@ -161,6 +161,27 @@ export const Sheet: React.FC<SheetProps> = ({
 
 export const typeClass = (type: string) => `ty-${type.toLowerCase()}`;
 
+/** Main colour of each type (same as --tc in index.css), for card and well tints */
+export const TYPE_HEX: Record<string, string> = {
+  normal: '#9C9B86', fire: '#F07A2E', water: '#3E8BEA', electric: '#F1C232', grass: '#4FAE52', ice: '#5AC6D4',
+  fighting: '#C9433A', poison: '#A24FC1', ground: '#CB9A4B', flying: '#8D9EEA', psychic: '#EE5B88', bug: '#93B526',
+  rock: '#B49F50', ghost: '#6B5BAA', dragon: '#5C54E0', dark: '#6B5B51', steel: '#7E97A9', fairy: '#E488D4',
+};
+
+/** CSS variables --t1 / --t2 (type colours) for a card, well or hero */
+export function typeVars(type1?: string | null, type2?: string | null): React.CSSProperties {
+  const a = TYPE_HEX[(type1 || '').toLowerCase()] || TYPE_HEX.normal;
+  const b = type2 ? (TYPE_HEX[type2.toLowerCase()] || a) : a;
+  return { '--t1': a, '--t2': b } as React.CSSProperties;
+}
+
+/** Small coloured icon tile for a dex view or list */
+export const ViewBadge: React.FC<{ color: string; icon?: React.FC<{ className?: string }>; large?: boolean; className?: string }> = ({ color, icon: Icon, large, className }) => (
+  <span className={`vi ${large ? 'lg' : ''} ${className || ''}`} style={{ '--vc': color } as React.CSSProperties} aria-hidden="true">
+    {Icon ? <Icon /> : <i className="vi-dot" />}
+  </span>
+);
+
 export const TypeBadge: React.FC<{ type: string; large?: boolean }> = ({ type, large }) => (
   <span className={`ty ${large ? 'lg' : ''} ${typeClass(type)}`}>{type}</span>
 );

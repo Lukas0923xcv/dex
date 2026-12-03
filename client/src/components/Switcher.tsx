@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, CornerDownLeft, Pin, Plus, Search } from 'lucide-react';
 import { CustomCollection } from '../types';
-import { LIST_TYPE_LABELS, listTypeOf, useApp } from '../context/AppContext';
-import { Sheet, Progress } from './ui';
+import { LIST_TYPE_LABELS, VIEW_META, listTypeOf, useApp } from '../context/AppContext';
+import { Sheet, Progress, ViewBadge } from './ui';
 import { MOD_KEY } from './Sidebar';
 
 export const listPercent = (c: CustomCollection) => (c.totalItems > 0 ? Math.round((c.caughtItems / c.totalItems) * 100) : 0);
@@ -102,8 +102,9 @@ export const Switcher: React.FC<{ open: boolean; onClose: () => void }> = ({ ope
                       type="button"
                       data-cursor={idx === cursor && idx >= 0}
                       onClick={() => openItem({ kind: 'view', id: v.mode })}
-                      className={`flex items-center gap-2 h-10 px-3.5 rounded-[10px] border text-left text-[14px] font-medium ${current ? 'border-accent bg-accent-soft' : idx === cursor && idx >= 0 ? 'border-line-strong bg-surface-2' : 'border-line hover:bg-surface-2'} ${v.visible ? '' : 'opacity-70'}`}
+                      className={`flex items-center gap-2 h-10 pl-2 pr-3 rounded-[10px] border text-left text-[14px] font-medium ${current ? 'border-accent bg-accent-soft' : idx === cursor && idx >= 0 ? 'border-line-strong bg-surface-2' : 'border-line hover:bg-surface-2'} ${v.visible ? '' : 'opacity-70'}`}
                     >
+                      <ViewBadge color={VIEW_META[v.mode].color} icon={VIEW_META[v.mode].icon} />
                       <span className="flex-1 truncate">{v.label}</span>
                       <span className="tnum text-[12px] text-ink-2">{viewStats[v.mode].percentage}%</span>
                     </button>
