@@ -187,6 +187,7 @@ router.get('/pokemon', (req, res) => {
         COALESCE(up.gender_f_caught, 0) as genderFCaught,
         COALESCE(up.xxl_caught, 0) as xxlCaught,
         COALESCE(up.xxs_caught, 0) as xxsCaught,
+        COALESCE(up.bg_caught, 0) as bgCaught,
         up.notes,
         up.updated_at as updatedAt,
         CASE WHEN EXISTS (
@@ -355,6 +356,7 @@ router.get('/pokemon', (req, res) => {
       genderFCaught: Boolean(r.genderFCaught),
       xxlCaught: Boolean(r.xxlCaught),
       xxsCaught: Boolean(r.xxsCaught),
+      bgCaught: Boolean(r.bgCaught),
       inCollection: Boolean(r.inCollection)
     }));
 
@@ -384,7 +386,8 @@ router.post('/progress/toggle', requireAuth, (req, res) => {
       gender_m: 'gender_m_caught',
       gender_f: 'gender_f_caught',
       xxl: 'xxl_caught',
-      xxs: 'xxs_caught'
+      xxs: 'xxs_caught',
+      bg: 'bg_caught'
     };
     const field = fieldMap[type] || 'caught';
     const now = new Date().toISOString();
@@ -415,6 +418,31 @@ router.post('/progress/toggle', requireAuth, (req, res) => {
       value: Boolean(newVal),
       updatedAt: now
     });
+  } catch (err) {
+    sendError(res, err);
+  }
+});
+
+// GET /api/progress/summary
+// Caught / shiny / shadow flags of every dex view (not custom lists) for one account, so the
+// client can show each view's completion without loading the full Pokémon list per view.
+router.get('/progress/summary', (req, res) => {
+  try {
+    const accountId = typeof req.query.accountId === 'string' && req.query.accountId.length <= 100
+      ? req.query.accountId
+      : 'default';
+    const rows = db.prepare(`
+      SELECT dex_scope as scope, pokemon_id as id, caught, shiny_caught as shiny, shadow_caught as shadow
+      FROM user_progress_v2
+      WHERE account_id = ? AND dex_scope NOT LIKE 'custom:%'
+        AND (caught = 1 OR shiny_caught = 1 OR shadow_caught = 1)
+    `).all(accountId);
+    const scopes = {};
+    for (const r of rows) {
+      if (!scopes[r.scope]) scopes[r.scope] = {};
+      scopes[r.scope][r.id] = { caught: Boolean(r.caught), shinyCaught: Boolean(r.shiny), shadowCaught: Boolean(r.shadow) };
+    }
+    res.json({ accountId, scopes });
   } catch (err) {
     sendError(res, err);
   }
@@ -1138,9 +1166,9 @@ router.post('/import', requireAuth, (req, res) => {
             INSERT INTO user_progress_v2 (
               account_id, dex_scope, pokemon_id, caught, shiny_caught, lucky_caught, hundo_caught,
               shadow_caught, purified_caught, gender_m_caught, gender_f_caught,
-              xxl_caught, xxs_caught, notes, updated_at
+              xxl_caught, xxs_caught, bg_caught, notes, updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(account_id, dex_scope, pokemon_id) DO UPDATE SET
               caught = excluded.caught,
               shiny_caught = excluded.shiny_caught,
@@ -1152,6 +1180,7 @@ router.post('/import', requireAuth, (req, res) => {
               gender_f_caught = excluded.gender_f_caught,
               xxl_caught = excluded.xxl_caught,
               xxs_caught = excluded.xxs_caught,
+              bg_caught = excluded.bg_caught,
               notes = excluded.notes,
               updated_at = excluded.updated_at
           `);
@@ -1170,6 +1199,7 @@ router.post('/import', requireAuth, (req, res) => {
               p.gender_f_caught || p.genderFCaught ? 1 : 0,
               p.xxl_caught || p.xxlCaught ? 1 : 0,
               p.xxs_caught || p.xxsCaught ? 1 : 0,
+              p.bg_caught || p.bgCaught ? 1 : 0,
               p.notes || null,
               p.updated_at || p.updatedAt || new Date().toISOString()
             );
@@ -1210,9 +1240,9 @@ router.post('/import', requireAuth, (req, res) => {
         INSERT INTO user_progress_v2 (
           account_id, dex_scope, pokemon_id, caught, shiny_caught, lucky_caught, hundo_caught,
           shadow_caught, purified_caught, gender_m_caught, gender_f_caught,
-          xxl_caught, xxs_caught, notes, updated_at
+          xxl_caught, xxs_caught, bg_caught, notes, updated_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(account_id, dex_scope, pokemon_id) DO UPDATE SET
           caught = excluded.caught,
           shiny_caught = excluded.shiny_caught,
@@ -1224,6 +1254,7 @@ router.post('/import', requireAuth, (req, res) => {
           gender_f_caught = excluded.gender_f_caught,
           xxl_caught = excluded.xxl_caught,
           xxs_caught = excluded.xxs_caught,
+          bg_caught = excluded.bg_caught,
           notes = excluded.notes,
           updated_at = excluded.updated_at
       `);
@@ -1244,6 +1275,7 @@ router.post('/import', requireAuth, (req, res) => {
             p.gender_f_caught || p.genderFCaught ? 1 : 0,
             p.xxl_caught || p.xxlCaught ? 1 : 0,
             p.xxs_caught || p.xxsCaught ? 1 : 0,
+            p.bg_caught || p.bgCaught ? 1 : 0,
             p.notes || null,
             p.updated_at || p.updatedAt || new Date().toISOString()
           );
@@ -1265,6 +1297,7 @@ router.post('/import', requireAuth, (req, res) => {
             p.gender_f_caught ? 1 : 0,
             p.xxl_caught ? 1 : 0,
             p.xxs_caught ? 1 : 0,
+            p.bg_caught ? 1 : 0,
             p.notes || null,
             p.updated_at || new Date().toISOString()
           );

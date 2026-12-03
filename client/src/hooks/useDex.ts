@@ -1,36 +1,29 @@
 import { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
-import { Pokemon, CustomCollection, TrackingMode, FilterState, BackupData, SingleCollectionBackup, UserAccount, DexScope } from '../types';
+import { Pokemon, CustomCollection, TrackingMode, FilterState, BackupData, SingleCollectionBackup, UserAccount, DexScope, ProgressFeature, ThemePreference } from '../types';
 import { storage, StorageStatus } from '../services/storage';
 import { isPokemonInRegion } from '../utils/regions';
 import { getPrimaryAvailabilityTag, matchesAvailabilityFilter } from '../data/pokemonObtainData';
 import { compareFormsWithinSpecies } from '../utils/formSorting';
+import { filterPresetPool, isRegionalForm as isRegionalFormEntry, toStat, PresetMode } from '../utils/viewPools';
 import confetti from 'canvas-confetti';
 
-const INITIAL_FILTERS: FilterState = {
+export const INITIAL_FILTERS: FilterState = {
   search: '',
   generation: 'all',
-  type: 'all',
+  types: [],
   status: 'all',
-  availability: 'all',
+  availability: [],
   releasedOnly: true, // Default to showing only Pokémon currently available in Pokémon GO
   activeCollectionId: null,
   sortBy: 'dexAsc',
   showGenderTracking: false,
   includeBaseInForms: true,
   shinyOnly: false,
-  shadowOnly: false
+  shadowOnly: false,
+  baseFormsOnly: false
 };
 
-export const isRegionalForm = (p: Pokemon) => {
-  const fid = (p.formId || '').toUpperCase();
-  const fname = (p.formName || '').toUpperCase();
-  const name = (p.name || '').toUpperCase();
-  return (
-    fid.includes('ALOLA') || fid.includes('GALAR') || fid.includes('HISUI') || fid.includes('PALDEA') ||
-    fname.includes('ALOLA') || fname.includes('GALAR') || fname.includes('HISUI') || fname.includes('PALDEA') ||
-    name.includes('ALOLAN') || name.includes('GALARIAN') || name.includes('HISUIAN') || name.includes('PALDEAN')
-  );
-};
+export const isRegionalForm = isRegionalFormEntry;
 
 const GERMAN_BASE_FORM_LABELS: Record<number, string> = {
   201: 'A',
@@ -117,10 +110,21 @@ export function useDex() {
   useEffect(() => {
     storage.setSavedStatusFilter(filters.status);
   }, [filters.status]);
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+  const [themePreference, setThemePreference] = useState<ThemePreference>(() => {
     const saved = localStorage.getItem('pogo_dex_theme');
-    return (saved === 'dark' || saved === 'light') ? saved : 'light';
+    return (saved === 'dark' || saved === 'light' || saved === 'auto') ? saved : 'light';
   });
+  const [systemDark, setSystemDark] = useState<boolean>(() =>
+    typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)').matches : false
+  );
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+  const theme: 'dark' | 'light' = themePreference === 'auto' ? (systemDark ? 'dark' : 'light') : themePreference;
 
   const activeScope = useMemo<DexScope>(() => {
     if (mode === 'custom') {
@@ -130,17 +134,20 @@ export function useDex() {
   }, [mode, filters.activeCollectionId]);
 
   useEffect(() => {
-    localStorage.setItem('pogo_dex_theme', theme);
-    if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+    localStorage.setItem('pogo_dex_theme', themePreference);
+  }, [themePreference]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0D0F12' : '#F3F4F1');
   }, [theme]);
 
   const toggleTheme = useCallback(() => {
-    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
-  }, []);
+    setThemePreference(prev => {
+      const resolved = prev === 'auto' ? (systemDark ? 'dark' : 'light') : prev;
+      return resolved === 'dark' ? 'light' : 'dark';
+    });
+  }, [systemDark]);
 
   const [storageStatus, setStorageStatus] = useState<StorageStatus>({
     isBackendConnected: false,
@@ -214,7 +221,7 @@ export function useDex() {
   // Dynamic feature toggle (caught, shiny, lucky, hundo, shadow, purified, gender, size)
   const toggleFeature = useCallback(async (
     pokemonId: string,
-    type: 'caught' | 'shiny' | 'lucky' | 'hundo' | 'shadow' | 'purified' | 'gender_m' | 'gender_f' | 'xxl' | 'xxs'
+    type: ProgressFeature
   ) => {
     const keyMap: Record<string, keyof Pokemon> = {
       caught: 'caught',
@@ -226,7 +233,8 @@ export function useDex() {
       gender_m: 'genderMCaught',
       gender_f: 'genderFCaught',
       xxl: 'xxlCaught',
-      xxs: 'xxsCaught'
+      xxs: 'xxsCaught',
+      bg: 'bgCaught'
     };
     const key = keyMap[type] || 'caught';
 
@@ -391,73 +399,39 @@ export function useDex() {
     let result = pokemonList.filter(p => p.releasedInGo);
 
     // 1. Filter by Mode
-    if (mode === 'standard') {
-      result = result.filter(p => p.category === 'standard');
-    } else if (mode === 'shiny') {
-      // In Shiny mode, show all standard, megas, forms, and costumes that have shiny variations
-      // (Dynamax/Gigantamax have their own dexes and would otherwise duplicate every species)
-      result = result.filter(p => p.hasShiny && p.category !== 'dynamax' && p.category !== 'gigantamax');
-    } else if (mode === 'shadow') {
-      result = result.filter(p => Boolean(p.hasShadow));
-    } else if (mode === 'mega') {
-      result = result.filter(p => p.category === 'mega' || p.isMega);
-    } else if (mode === 'dynamax') {
-      result = result.filter(p => p.category === 'dynamax');
-    } else if (mode === 'gigantamax') {
-      result = result.filter(p => p.category === 'gigantamax');
-    } else if (mode === 'form') {
-      const includeGender = Boolean(filters.showGenderTracking);
-      const isQualifyingForm = (p: Pokemon) => {
-        if (p.category !== 'form' && !p.isForm) return false;
-        if (p.isGenderDifference && !includeGender) {
-          return false;
-        }
-        return true;
-      };
-
-      const qualifyingForms = pokemonList.filter(isQualifyingForm);
-      const regionalDexNrs = new Set(
-        qualifyingForms.filter(isRegionalForm).map(p => p.dexNr)
-      );
-      const nonRegionalFormDexNrs = new Set(
-        qualifyingForms.filter(p => !isRegionalForm(p)).map(p => p.dexNr)
-      );
-
-      result = result.filter(p => {
-        if (isQualifyingForm(p)) return true;
-        if (p.category === 'standard') {
-          // Regional forms show base versions (when includeBaseInForms is true, default true)
-          if (Boolean(filters.includeBaseInForms) && regionalDexNrs.has(p.dexNr)) {
-            return true;
-          }
-          // Non-regional multi-form species show all versions
-          if (nonRegionalFormDexNrs.has(p.dexNr)) {
-            return true;
-          }
-        }
-        return false;
-      }).map(p => {
-        // Format non-regional base forms so they display with their form name rather than an unformed "base" version
-        if (p.category === 'standard' && nonRegionalFormDexNrs.has(p.dexNr) && p.formName && p.formName !== 'Standard') {
-          if (p.isForm && p.name.includes(`(${p.formName})`)) {
-            return p;
-          }
-          const deLabel = GERMAN_BASE_FORM_LABELS[p.dexNr] || p.formName;
-          return {
-            ...p,
-            isForm: true,
-            name: !p.name.includes('(') ? `${p.name} (${p.formName})` : p.name,
-            names: p.names ? {
-              ...p.names,
-              English: !p.name.includes('(') ? `${p.name} (${p.formName})` : (p.names.English || p.name),
-              German: (p.names.German && !p.names.German.includes('(')) ? `${p.names.German} (${deLabel})` : (p.names.German || p.name)
-            } : p.names
-          };
-        }
-        return p;
+    if (mode !== 'custom') {
+      result = filterPresetPool(result, mode as PresetMode, {
+        includeGender: Boolean(filters.showGenderTracking),
+        includeBaseInForms: filters.includeBaseInForms !== false
       });
-    } else if (mode === 'costume') {
-      result = result.filter(p => p.category === 'costume' || p.isCostume);
+      if (mode === 'form') {
+        // Non-regional multi-form species: show the base entry with its form name ("Castform (Normal)")
+        const includeGender = Boolean(filters.showGenderTracking);
+        const nonRegionalFormDexNrs = new Set(
+          pokemonList
+            .filter(p => (p.category === 'form' || p.isForm) && !(p.isGenderDifference && !includeGender) && !isRegionalForm(p))
+            .map(p => p.dexNr)
+        );
+        result = result.map(p => {
+          if (p.category === 'standard' && nonRegionalFormDexNrs.has(p.dexNr) && p.formName && p.formName !== 'Standard') {
+            if (p.isForm && p.name.includes(`(${p.formName})`)) {
+              return p;
+            }
+            const deLabel = GERMAN_BASE_FORM_LABELS[p.dexNr] || p.formName;
+            return {
+              ...p,
+              isForm: true,
+              name: !p.name.includes('(') ? `${p.name} (${p.formName})` : p.name,
+              names: p.names ? {
+                ...p.names,
+                English: !p.name.includes('(') ? `${p.name} (${p.formName})` : (p.names.English || p.name),
+                German: (p.names.German && !p.names.German.includes('(')) ? `${p.names.German} (${deLabel})` : (p.names.German || p.name)
+              } : p.names
+            };
+          }
+          return p;
+        });
+      }
     } else if (mode === 'custom') {
       if (activeColl) {
         const itemIds = storage.getCollectionItemIds(activeColl.id);
@@ -522,13 +496,22 @@ export function useDex() {
       result = result.filter(p => Boolean(p.hasShadow));
     }
 
+    // 1d. Base forms only: hide Megas, regional / alternate forms and costumes
+    if (filters.baseFormsOnly && mode !== 'mega' && mode !== 'costume' && mode !== 'form') {
+      result = result.filter(p =>
+        p.category !== 'mega' && !p.isMega &&
+        p.category !== 'costume' && !p.isCostume &&
+        p.category !== 'form' && !p.isForm
+      );
+    }
+
     // 2. Filter by Generation / Region
     if (filters.generation !== 'all') {
       result = result.filter(p => isPokemonInRegion(p, filters.generation));
     }
 
     return result;
-  }, [pokemonList, mode, activeColl, filters.showGenderTracking, filters.includeBaseInForms, filters.shinyOnly, filters.shadowOnly, filters.generation]);
+  }, [pokemonList, mode, activeColl, filters.showGenderTracking, filters.includeBaseInForms, filters.shinyOnly, filters.shadowOnly, filters.baseFormsOnly, filters.generation]);
 
   // Typing in the search box stays responsive; the grid re-filters at lower priority
   const deferredSearch = useDeferredValue(filters.search);
@@ -537,17 +520,17 @@ export function useDex() {
   const filteredPokemon = useMemo(() => {
     let result = scopePool;
 
-    // 3. Filter by Type
-    if (filters.type !== 'all') {
+    // 3. Filter by Type (any of the selected types)
+    if (filters.types.length > 0) {
+      const wanted = new Set(filters.types.map(t => t.toLowerCase()));
       result = result.filter(
-        p => p.type1.toLowerCase() === filters.type.toLowerCase() ||
-             (p.type2 && p.type2.toLowerCase() === filters.type.toLowerCase())
+        p => wanted.has(p.type1.toLowerCase()) || Boolean(p.type2 && wanted.has(p.type2.toLowerCase()))
       );
     }
 
-    // 3b. Filter by Availability
-    if (filters.availability && filters.availability !== 'all') {
-      result = result.filter(p => matchesAvailabilityFilter(p, filters.availability!));
+    // 3b. Filter by Availability (any of the selected ways to get it)
+    if (filters.availability.length > 0) {
+      result = result.filter(p => filters.availability.some(a => matchesAvailabilityFilter(p, a)));
     }
 
     // 4. Filter by Caught Status
@@ -633,11 +616,13 @@ export function useDex() {
         return b.dexNr - a.dexNr;
       } else if (filters.sortBy === 'nameAsc') {
         return a.name.localeCompare(b.name);
+      } else if (filters.sortBy === 'typeAsc') {
+        return a.type1.localeCompare(b.type1) || a.dexNr - b.dexNr;
       } else {
         return a.dexNr - b.dexNr;
       }
     });
-  }, [scopePool, filters.type, filters.availability, filters.status, filters.sortBy, deferredSearch, isCaughtInView]);
+  }, [scopePool, filters.types, filters.availability, filters.status, filters.sortBy, deferredSearch, isCaughtInView]);
 
   const markRegionCaught = useCallback(async (generation: number | 'all', caught: boolean) => {
     const targetIds = filteredPokemon
@@ -648,15 +633,17 @@ export function useDex() {
 
   // Stats calculation for current view
   const currentViewStats = useMemo(() => {
-    const total = scopePool.length;
-    const caught = scopePool.filter(isCaughtInView).length;
-    const percentage = total > 0 ? Math.round((caught / total) * 100) : 0;
-    return { total, caught, percentage };
+    return toStat(scopePool.filter(isCaughtInView).length, scopePool.length);
   }, [scopePool, isCaughtInView]);
+
+  // Mark everything matching the current filters (region, type, search...) caught / not caught
+  const markFilteredCaught = useCallback(async (caught: boolean) => {
+    await markBatchCaught(filteredPokemon.map(p => p.id), caught);
+  }, [filteredPokemon, markBatchCaught]);
 
   // Trigger celebration only when the user actually completes the current view
   // (not on app start or when switching to a view that is already complete)
-  const statsKey = `${activeAccountId}|${activeScope}|${filters.generation}|${filters.shinyOnly}|${filters.shadowOnly}|${filters.showGenderTracking}|${filters.includeBaseInForms}`;
+  const statsKey = `${activeAccountId}|${activeScope}|${filters.generation}|${filters.shinyOnly}|${filters.shadowOnly}|${filters.baseFormsOnly}|${filters.showGenderTracking}|${filters.includeBaseInForms}`;
   const lastStatsRef = useRef<{ key: string; caught: number; total: number } | null>(null);
   useEffect(() => {
     const prev = lastStatsRef.current;
@@ -710,8 +697,11 @@ export function useDex() {
     storageStatus,
     currentViewStats,
     theme,
-    setTheme,
+    themePreference,
+    setThemePreference,
     toggleTheme,
+    isCaughtInView,
+    markFilteredCaught,
     setMode,
     setFilters,
     toggleCaught,
