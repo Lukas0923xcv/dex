@@ -1,4 +1,4 @@
-import { Pokemon, CustomCollection, BackupData, SingleCollectionBackup, DashboardTabConfig, UserAccount, DexScope, StatusFilter, TrackingMode } from '../types';
+import { Pokemon, ProgressFeature, CustomCollection, BackupData, SingleCollectionBackup, DashboardTabConfig, UserAccount, DexScope, StatusFilter, TrackingMode } from '../types';
 import localPokemonData from '../data/pokemon-data.json';
 
 const STORAGE_KEYS = {
@@ -133,6 +133,16 @@ class StorageAdapter {
     }
     this.isInitialized = false;
     this.detectEnvironment();
+  }
+
+  /** Server URL the user entered (empty: use this site's own origin) */
+  public getCustomBackendUrl(): string {
+    return localStorage.getItem(STORAGE_KEYS.REMOTE_API_URL) || '';
+  }
+
+  /** True when the user chose to keep data on this device only */
+  public isForceLocal(): boolean {
+    return localStorage.getItem(STORAGE_KEYS.FORCE_LOCAL) === 'true';
   }
 
   public setForceLocal(force: boolean) {
@@ -380,6 +390,7 @@ class StorageAdapter {
         genderFCaught: Boolean(prog.genderFCaught),
         xxlCaught: Boolean(prog.xxlCaught),
         xxsCaught: Boolean(prog.xxsCaught),
+        bgCaught: Boolean(prog.bgCaught),
         notes: prog.notes || '',
         inCollection: inAnyColl
       };
@@ -389,7 +400,7 @@ class StorageAdapter {
   // --- Toggle Progress (Caught, Shiny, Lucky, Shadow, Purified, Gender, Size) ---
   public async toggleProgress(
     pokemonId: string,
-    type: 'caught' | 'shiny' | 'lucky' | 'hundo' | 'shadow' | 'purified' | 'gender_m' | 'gender_f' | 'xxl' | 'xxs',
+    type: ProgressFeature,
     accountId: string = 'default',
     scope: DexScope = 'standard'
   ): Promise<boolean> {
@@ -406,7 +417,8 @@ class StorageAdapter {
       gender_m: 'genderMCaught',
       gender_f: 'genderFCaught',
       xxl: 'xxlCaught',
-      xxs: 'xxsCaught'
+      xxs: 'xxsCaught',
+      bg: 'bgCaught'
     };
     const field = fieldMap[type] || 'caught';
     const newVal = !current[field];
@@ -467,6 +479,27 @@ class StorageAdapter {
     }
 
     return true;
+  }
+
+  // --- Per-view progress summary (sidebar / switcher percentages) ---
+  /** Caught / shiny / shadow flags per dex-view scope for one account. */
+  public async getProgressSummary(accountId: string = 'default', scopes: string[]): Promise<Record<string, Record<string, { caught?: boolean; shinyCaught?: boolean; shadowCaught?: boolean }>>> {
+    if (this.isConnectedToBackend) {
+      try {
+        const res = await this.fetchWithTimeout(`${this.backendUrl}/api/progress/summary?accountId=${encodeURIComponent(accountId)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data.scopes === 'object') return data.scopes;
+        }
+      } catch (err) {
+        console.warn('Backend progress summary failed, using local cache:', err);
+      }
+    }
+    const result: Record<string, Record<string, any>> = {};
+    for (const scope of scopes) {
+      result[scope] = this.getLocalProgress(accountId, scope);
+    }
+    return result;
   }
 
   // --- Custom Collections ---
@@ -995,6 +1028,7 @@ class StorageAdapter {
                       gender_f_caught: val.genderFCaught ? 1 : 0,
                       xxl_caught: val.xxlCaught ? 1 : 0,
                       xxs_caught: val.xxsCaught ? 1 : 0,
+                      bg_caught: val.bgCaught ? 1 : 0,
                       notes: val.notes,
                       updated_at: val.updatedAt
                     });
@@ -1071,6 +1105,7 @@ class StorageAdapter {
                     gender_f_caught: val.genderFCaught ? 1 : 0,
                     xxl_caught: val.xxlCaught ? 1 : 0,
                     xxs_caught: val.xxsCaught ? 1 : 0,
+                    bg_caught: val.bgCaught ? 1 : 0,
                     notes: val.notes,
                     updated_at: val.updatedAt
                   });
@@ -1134,6 +1169,7 @@ class StorageAdapter {
                 gender_f_caught: val.genderFCaught ? 1 : 0,
                 xxl_caught: val.xxlCaught ? 1 : 0,
                 xxs_caught: val.xxsCaught ? 1 : 0,
+                bg_caught: val.bgCaught ? 1 : 0,
                 notes: val.notes,
                 updated_at: val.updatedAt
               });
@@ -1258,6 +1294,7 @@ class StorageAdapter {
           genderFCaught: Boolean(p.gender_f_caught ?? p.genderFCaught),
           xxlCaught: Boolean(p.xxl_caught ?? p.xxlCaught),
           xxsCaught: Boolean(p.xxs_caught ?? p.xxsCaught),
+          bgCaught: Boolean(p.bg_caught ?? p.bgCaught),
           notes: p.notes,
           updatedAt: p.updated_at || p.updatedAt || new Date().toISOString()
         };
@@ -1295,6 +1332,7 @@ class StorageAdapter {
           genderFCaught: Boolean(p.gender_f_caught),
           xxlCaught: Boolean(p.xxl_caught),
           xxsCaught: Boolean(p.xxs_caught),
+          bgCaught: Boolean(p.bg_caught),
           notes: p.notes,
           updatedAt: p.updated_at
         };
@@ -1606,6 +1644,8 @@ class StorageAdapter {
             filtered.splice(prevIdx + 1, 0, { ...def });
           });
 
+          // Lists not in the saved layout yet are reachable from the Lists picker; they only
+          // appear as tabs once pinned, so the tab bar stays short.
           const storedCollIds = new Set(filtered.filter(t => t.type === 'custom' && t.collectionId).map(t => t.collectionId));
           for (const coll of collections) {
             if (!storedCollIds.has(coll.id)) {
@@ -1614,7 +1654,7 @@ class StorageAdapter {
                 label: coll.name,
                 type: 'custom',
                 collectionId: coll.id,
-                visible: true,
+                visible: false,
                 color: coll.color || '#3b82f6'
               });
             }
@@ -1633,7 +1673,7 @@ class StorageAdapter {
         label: coll.name,
         type: 'custom',
         collectionId: coll.id,
-        visible: true,
+        visible: false,
         color: coll.color || '#3b82f6'
       });
     }

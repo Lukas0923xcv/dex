@@ -33,9 +33,14 @@ export interface Pokemon {
   genderFCaught?: boolean;
   xxlCaught?: boolean;
   xxsCaught?: boolean;
+  bgCaught?: boolean;
   notes?: string;
   inCollection?: boolean;
 }
+
+export type ProgressFeature =
+  | 'caught' | 'shiny' | 'lucky' | 'hundo' | 'shadow' | 'purified'
+  | 'gender_m' | 'gender_f' | 'xxl' | 'xxs' | 'bg';
 
 export type CollectionCategoryType = 
   | 'normal' 
@@ -73,6 +78,8 @@ export type StatusFilter = 'all' | 'caught' | 'uncaught';
 
 export type Theme = 'dark' | 'light';
 
+export type ThemePreference = 'light' | 'dark' | 'auto';
+
 export type AvailabilityFilterType =
   | 'all'
   | 'wild'
@@ -86,19 +93,25 @@ export type AvailabilityFilterType =
   | 'costume'
   | 'special';
 
+export type SortOption = 'dexAsc' | 'dexDesc' | 'nameAsc' | 'typeAsc';
+
 export interface FilterState {
   search: string;
   generation: number | 'all';
-  type: string | 'all';
+  /** Selected types; empty = every type */
+  types: string[];
   status: StatusFilter;
-  availability?: AvailabilityFilterType;
+  /** Selected ways to get it; empty = any (OR between selected) */
+  availability: AvailabilityFilterType[];
   releasedOnly: boolean;
   activeCollectionId: string | null;
-  sortBy: 'dexAsc' | 'dexDesc' | 'nameAsc';
+  sortBy: SortOption;
   showGenderTracking?: boolean;
   includeBaseInForms?: boolean;
   shinyOnly?: boolean;
   shadowOnly?: boolean;
+  /** Hide Megas, regional / alternate forms and costumes */
+  baseFormsOnly?: boolean;
 }
 
 export interface DashboardTabConfig {

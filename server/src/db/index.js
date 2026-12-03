@@ -109,6 +109,7 @@ db.exec(`
     gender_f_caught INTEGER DEFAULT 0,
     xxl_caught INTEGER DEFAULT 0,
     xxs_caught INTEGER DEFAULT 0,
+    bg_caught INTEGER DEFAULT 0,
     notes TEXT,
     updated_at TEXT NOT NULL,
     PRIMARY KEY (account_id, dex_scope, pokemon_id),
@@ -158,7 +159,8 @@ const migrations = [
   'ALTER TABLE custom_collections ADD COLUMN track_background INTEGER DEFAULT 0;',
   'ALTER TABLE custom_collections ADD COLUMN track_size INTEGER DEFAULT 0;',
   'ALTER TABLE pokemon ADD COLUMN has_shadow INTEGER DEFAULT 0;',
-  'ALTER TABLE pokemon ADD COLUMN has_shadow_shiny INTEGER DEFAULT 0;'
+  'ALTER TABLE pokemon ADD COLUMN has_shadow_shiny INTEGER DEFAULT 0;',
+  'ALTER TABLE user_progress_v2 ADD COLUMN bg_caught INTEGER DEFAULT 0;'
 ];
 
 for (const sql of migrations) {

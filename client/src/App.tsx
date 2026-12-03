@@ -1,365 +1,245 @@
-import React, { useState, useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDex } from './hooks/useDex';
-import { Header } from './components/Header';
-import { ProgressBar } from './components/ProgressBar';
-import { FilterBar } from './components/FilterBar';
-import { PokemonGrid } from './components/PokemonGrid';
-import { CustomCollectionsModal } from './components/CustomCollectionsModal';
-import { CollectionEditorModal } from './components/CollectionEditorModal';
-import { DashboardCustomizerModal } from './components/DashboardCustomizerModal';
-import { AddToCollectionModal } from './components/AddToCollectionModal';
-import { SettingsModal } from './components/SettingsModal';
-import { PokemonDetailModal } from './components/PokemonDetailModal';
-import { InstallAppModal } from './components/InstallAppModal';
-import { Pokemon, CustomCollection, DashboardTabConfig } from './types';
+import { useIsDesktop, useIsWide } from './hooks/useMediaQuery';
+import { useViewStats } from './hooks/useViewStats';
 import { storage } from './services/storage';
-import { ArrowUp } from 'lucide-react';
+import { CustomCollection, DashboardTabConfig, Pokemon } from './types';
+import { PRESET_MODES, PresetMode } from './utils/viewPools';
+import {
+  AppContext, AppCtx, CardSize, ListLayout, Page, PickerTarget, PRESET_LABELS, PresetView, ToastOptions
+} from './context/AppContext';
+import { Sidebar } from './components/Sidebar';
+import { BottomNav } from './components/BottomNav';
+import { DexView } from './views/DexView';
+import { CollectionsView } from './views/CollectionsView';
+import { StudioView } from './views/StudioView';
+import { SettingsView } from './views/SettingsView';
+import { FirstRun, needsFirstRun } from './views/FirstRun';
+import { Switcher } from './components/Switcher';
+import { AccountSheet } from './components/AccountSheet';
+import { PokemonDetail } from './components/PokemonDetail';
+import { AddToListSheet } from './components/AddToListSheet';
+import { PokemonPicker } from './components/PokemonPicker';
+import { ViewsEditor } from './components/ViewsEditor';
+import { InstallSheet } from './components/InstallSheet';
+import { LoadingScreen } from './components/PokemonGrid';
+import { Check } from 'lucide-react';
+
+const CARD_SIZE_KEY = 'pogo_card_size_v1';
+const LIST_LAYOUT_KEY = 'pogo_list_layout_v1';
 
 export const App: React.FC = () => {
+  const dex = useDex();
   const {
-    accounts,
-    activeAccountId,
-    activeScope,
-    switchAccount,
-    createAccount,
-    renameAccount,
-    deleteAccount,
-    pokemonList,
-    filteredPokemon,
-    collections,
-    mode,
-    filters,
-    loading,
-    storageStatus,
-    currentViewStats,
-    theme,
-    toggleTheme,
-    setMode,
-    setFilters,
-    toggleCaught,
-    toggleShiny,
-    toggleFeature,
-    markBatchCaught,
-    markRegionCaught,
-    createCollection,
-    deleteCollection,
-    deleteAllCollections,
-    toggleCollectionItem,
-    setCollectionItems,
-    exportBackup,
-    importBackup,
-    resetScopeProgress,
-    resetAllProgress,
-    refreshData
-  } = useDex();
+    activeAccountId, pokemonList, collections, mode, filters, loading,
+    setMode, setFilters, toggleCaught, isCaughtInView
+  } = dex;
 
-  // Modals state
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isInstallModalOpen, setIsInstallModalOpen] = useState(false);
-  const [isCollectionsModalOpen, setIsCollectionsModalOpen] = useState(false);
-  const [isDashboardCustomizerOpen, setIsDashboardCustomizerOpen] = useState(false);
-  const [targetCollectionForEdit, setTargetCollectionForEdit] = useState<CustomCollection | null>(null);
-  const [targetPokemonForAdd, setTargetPokemonForAdd] = useState<Pokemon | null>(null);
-  const [selectedPokemonForDetail, setSelectedPokemonForDetail] = useState<Pokemon | null>(null);
-  const [dashboardTabs, setDashboardTabs] = useState<DashboardTabConfig[]>(() => storage.getDashboardTabs(collections));
-  const [showScrollTop, setShowScrollTop] = useState(false);
+  const isDesktop = useIsDesktop();
+  const isWide = useIsWide();
+  const [page, setPageState] = useState<Page>('dex');
+  const [statsVersion, setStatsVersion] = useState(0);
+  const viewStats = useViewStats(activeAccountId, mode, pokemonList, statsVersion);
+  const [firstRun, setFirstRun] = useState(() => needsFirstRun());
 
-  React.useEffect(() => {
-    const handleScroll = () => {
-      setShowScrollTop(window.scrollY > 350);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+  // Overlays
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [accountsOpen, setAccountsOpen] = useState(false);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [addToListId, setAddToListId] = useState<string | null>(null);
+  const [pickerTarget, setPickerTarget] = useState<PickerTarget | null>(null);
+  const [viewsEditorOpen, setViewsEditorOpen] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
+  const [studioTab, setStudioTab] = useState<'new' | 'import'>('new');
+
+  const [cardSize, setCardSizeState] = useState<CardSize>(() => (localStorage.getItem(CARD_SIZE_KEY) === 'compact' ? 'compact' : 'large'));
+  const setCardSize = (s: CardSize) => { localStorage.setItem(CARD_SIZE_KEY, s); setCardSizeState(s); };
+  const [listLayout, setListLayoutState] = useState<ListLayout>(() => (localStorage.getItem(LIST_LAYOUT_KEY) === 'list' ? 'list' : 'grid'));
+  const setListLayout = (l: ListLayout) => { localStorage.setItem(LIST_LAYOUT_KEY, l); setListLayoutState(l); };
+
+  const setPage = useCallback((p: Page) => {
+    setPageState(p);
+    window.scrollTo({ top: 0 });
   }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  // Dashboard layout: order / visibility of dex views, pinned lists
+  const [dashboardTabs, setDashboardTabs] = useState<DashboardTabConfig[]>(() => storage.getDashboardTabs(collections));
+  useEffect(() => { setDashboardTabs(storage.getDashboardTabs(collections)); }, [collections]);
+  const saveDashboardTabs = useCallback((tabs: DashboardTabConfig[]) => {
+    storage.saveDashboardTabs(tabs);
+    setDashboardTabs(tabs);
+  }, []);
 
-  const handleResetFilters = useCallback(() => {
-    setFilters(f => ({
-      ...f,
-      search: '',
-      generation: 'all',
-      type: 'all',
-      status: 'all',
-      shinyOnly: false,
-      shadowOnly: false
-    }));
-  }, [setFilters]);
-
-  // Sync dashboard tabs when collections update
-  React.useEffect(() => {
-    setDashboardTabs(storage.getDashboardTabs(collections));
-  }, [collections]);
-
-  const handleSaveDashboardTabs = (newTabs: DashboardTabConfig[]) => {
-    storage.saveDashboardTabs(newTabs);
-    setDashboardTabs(newTabs);
-  };
-
-  const activeCollection = collections.find(c => c.id === filters.activeCollectionId);
-
-  const handleOpenDashboardCustomizer = async () => {
-    if (mode === 'custom' && activeCollection) {
-      setTargetCollectionForEdit(activeCollection);
-      return;
-    }
-
-    // On preset modes (standard, shiny, shadow, mega, form, costume):
-    // Find or create an editable custom dashboard based on the preset!
-    const presetNameMap: Record<string, string> = {
-      standard: 'My Standard Dex',
-      shiny: 'My Shiny Dex',
-      shadow: 'My Shadow Dex',
-      mega: 'My Mega Dex',
-      form: 'My Forms Dex',
-      costume: 'My Costumes Dex'
-    };
-    const targetName = presetNameMap[mode] || 'My Custom Dashboard';
-    const existing = collections.find(c => c.name === targetName);
-    if (existing) {
-      setMode('custom');
-      setFilters(f => ({ ...f, activeCollectionId: existing.id }));
-      setTargetCollectionForEdit(existing);
-    } else {
-      const initialIds = filteredPokemon.map(p => p.id);
-      const newColl = await createCollection(
-        targetName,
-        `Personal dashboard based on ${targetName}`,
-        mode === 'shadow' ? '#a855f7' : mode === 'costume' ? '#ec4899' : mode === 'mega' ? '#ef4444' : mode === 'dynamax' ? '#d946ef' : mode === 'gigantamax' ? '#dc2626' : mode === 'shiny' ? '#f59e0b' : '#3b82f6',
-        {
-          categoryType: mode === 'shadow' ? 'shadow' : mode === 'costume' ? 'event' : mode === 'mega' ? 'mega' : mode === 'dynamax' ? 'dynamax' : mode === 'gigantamax' ? 'gigantamax' : 'normal',
-          variantMode: 'multi',
-          trackShiny: mode === 'shiny',
-          pokemonIds: initialIds
-        }
-      );
-      if (newColl) {
-        setMode('custom');
-        setFilters(f => ({ ...f, activeCollectionId: newColl.id }));
-        setTargetCollectionForEdit(newColl);
+  const presetViews = useMemo<PresetView[]>(() => {
+    const out: PresetView[] = [];
+    for (const t of dashboardTabs) {
+      if (t.type === 'preset' && (PRESET_MODES as string[]).includes(t.id)) {
+        out.push({ mode: t.id as PresetMode, label: PRESET_LABELS[t.id as PresetMode], visible: t.visible });
       }
     }
-  };
+    for (const m of PRESET_MODES) {
+      if (!out.some(v => v.mode === m)) out.push({ mode: m, label: PRESET_LABELS[m], visible: true });
+    }
+    return out;
+  }, [dashboardTabs]);
 
-  const getProgressLabel = () => {
-    if (mode === 'standard') {
-      return filters.generation !== 'all'
-        ? (filters.generation === 0 ? 'Unknown · Meltan Completion' : filters.generation === 85 ? 'Hisui Region Completion' : `Gen ${filters.generation} Completion`)
-        : 'Standard Dex Completion';
-    }
-    if (mode === 'shiny') {
-      return filters.generation !== 'all'
-        ? (filters.generation === 0 ? 'Unknown · Meltan Shiny Checklist' : filters.generation === 85 ? 'Hisui Shiny Checklist' : `Gen ${filters.generation} Shiny Checklist`)
-        : 'Shiny Dex Completion';
-    }
-    if (mode === 'shadow') return filters.generation === 8 ? 'Galar Shadow Dex' : filters.generation === 85 ? 'Hisui Shadow Dex' : 'Shadow Dex Completion';
-    if (mode === 'mega') return 'Mega & Primal Dex';
-    if (mode === 'dynamax') return 'Dynamax Dex';
-    if (mode === 'gigantamax') return 'Gigantamax Dex';
-    if (mode === 'form') {
-      if (filters.generation === 8) return 'Galar Forms Dex';
-      if (filters.generation === 7) return 'Alola Forms Dex';
-      if (filters.generation === 85) return 'Hisui Forms Dex';
-      if (filters.generation === 9) return 'Paldea Forms Dex';
-      if (filters.generation !== 'all') return `Gen ${filters.generation} Forms Dex`;
-      return 'Regional & Alternate Forms Dex';
-    }
-    if (mode === 'costume') return 'Event Costumes Dex';
-    if (mode === 'custom') return activeCollection ? `${activeCollection.name} Progress` : 'Custom Checklist Progress';
-    return 'Dex Progress';
+  const pinnedIds = useMemo(() => new Set(
+    dashboardTabs.filter(t => t.type === 'custom' && t.visible && t.collectionId).map(t => t.collectionId as string)
+  ), [dashboardTabs]);
+
+  const togglePin = useCallback((collectionId: string) => {
+    const coll = collections.find(c => c.id === collectionId);
+    if (!coll) return;
+    const tabId = `custom:${collectionId}`;
+    const exists = dashboardTabs.some(t => t.id === tabId);
+    const next: DashboardTabConfig[] = exists
+      ? dashboardTabs.map(t => (t.id === tabId ? { ...t, visible: !t.visible } : t))
+      : [...dashboardTabs, { id: tabId, label: coll.name, type: 'custom', collectionId, visible: true, color: coll.color }];
+    saveDashboardTabs(next);
+  }, [collections, dashboardTabs, saveDashboardTabs]);
+
+  const activeCollection: CustomCollection | undefined = mode === 'custom'
+    ? collections.find(c => c.id === filters.activeCollectionId)
+    : undefined;
+
+  const currentTitle = mode === 'custom' ? (activeCollection?.name || 'List') : PRESET_LABELS[mode as PresetMode];
+
+  const selectPreset = useCallback((m: PresetMode) => {
+    setMode(m);
+    setFilters(f => ({ ...f, generation: 'all', search: '' }));
+    setPageState('dex');
+    window.scrollTo({ top: 0 });
+  }, [setMode, setFilters]);
+
+  const selectCollection = useCallback((id: string) => {
+    setMode('custom');
+    setFilters(f => ({ ...f, activeCollectionId: id, generation: 'all', search: '' }));
+    setPageState('dex');
+    window.scrollTo({ top: 0 });
+  }, [setMode, setFilters]);
+
+  // Leaving a view or switching account: re-read the other views' progress
+  const bumpStats = useCallback(() => setStatsVersion(v => v + 1), []);
+
+  // Toast (one at a time, 4 s, with Undo)
+  const [toast, setToast] = useState<(ToastOptions & { id: number }) | null>(null);
+  const toastTimer = useRef<number | null>(null);
+  const showToast = useCallback((t: ToastOptions) => {
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    const id = Date.now();
+    setToast({ ...t, id });
+    toastTimer.current = window.setTimeout(() => setToast(cur => (cur?.id === id ? null : cur)), 4000);
+  }, []);
+  useEffect(() => { setToast(null); }, [mode, filters.activeCollectionId, activeAccountId]);
+
+  const tapPokemon = useCallback((p: Pokemon) => {
+    const wasCaught = isCaughtInView(p);
+    toggleCaught(p.id);
+    const coll = mode === 'custom' ? activeCollection : undefined;
+    const kind = mode === 'shiny' || coll?.trackShiny ? 'shiny'
+      : mode === 'shadow' || coll?.categoryType === 'shadow' ? 'shadow'
+      : coll?.categoryType === 'lucky' ? 'lucky'
+      : coll?.categoryType === 'purified' ? 'purified'
+      : 'caught';
+    const label = kind === 'caught' ? 'caught' : `${kind} caught`;
+    showToast({
+      message: wasCaught ? `${p.name} unmarked` : `${p.name} marked as ${label}`,
+      actionLabel: 'Undo',
+      onAction: () => toggleCaught(p.id),
+    });
+  }, [isCaughtInView, toggleCaught, mode, activeCollection, showToast]);
+
+  // ⌘K / Ctrl+K opens the switcher, "/" focuses search
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSwitcherOpen(o => !o);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const detailPokemon = detailId ? pokemonList.find(p => p.id === detailId) || null : null;
+  const addToListPokemon = addToListId ? pokemonList.find(p => p.id === addToListId) || null : null;
+
+  const ctx: AppCtx = {
+    ...dex,
+    page, setPage, isDesktop, isWide, viewStats, presetViews, dashboardTabs, saveDashboardTabs,
+    pinnedIds, togglePin, activeCollection, currentTitle, selectPreset, selectCollection, tapPokemon, showToast,
+    openSwitcher: () => setSwitcherOpen(true),
+    openAccounts: () => setAccountsOpen(true),
+    openDetail: (p) => setDetailId(p.id),
+    openAddToList: (p) => setAddToListId(p.id),
+    openPicker: (t) => setPickerTarget(t),
+    openViewsEditor: () => setViewsEditorOpen(true),
+    openInstall: () => setInstallOpen(true),
+    openStudio: (tab) => { if (tab) setStudioTab(tab); setPage('studio'); },
+    studioTab, setStudioTab,
+    cardSize, setCardSize, listLayout, setListLayout, bumpStats,
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center text-slate-700 dark:text-slate-300">
-        <div className="relative w-16 h-16 rounded-full bg-gradient-to-b from-rose-500 to-rose-600 p-0.5 animate-spin shadow-xl">
-          <div className="w-full h-1/2 bg-rose-500 rounded-t-full" />
-          <div className="w-full h-1/2 bg-white rounded-b-full" />
-        </div>
-        <p className="mt-4 text-sm font-semibold tracking-wide text-slate-500 dark:text-slate-400">Loading Pokémon GO Dex...</p>
-      </div>
+      <AppContext.Provider value={ctx}>
+        <LoadingScreen />
+      </AppContext.Provider>
+    );
+  }
+
+  if (firstRun) {
+    return (
+      <AppContext.Provider value={ctx}>
+        <FirstRun onDone={() => setFirstRun(false)} />
+      </AppContext.Provider>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-150">
-      {/* Top Header */}
-      <Header
-        mode={mode}
-        onSelectMode={(newMode) => {
-          setMode(newMode);
-          setFilters(f => ({ ...f, generation: 'all', search: '' }));
-        }}
-        collections={collections}
-        activeCollectionId={filters.activeCollectionId}
-        onSelectCollection={(id) => setFilters(f => ({ ...f, activeCollectionId: id }))}
-        onOpenCollectionsModal={() => setIsCollectionsModalOpen(true)}
-        onOpenCollectionEditor={handleOpenDashboardCustomizer}
-        onOpenDashboardCustomizer={() => setIsDashboardCustomizerOpen(true)}
-        onOpenSettingsModal={() => setIsSettingsOpen(true)}
-        onOpenInstallModal={() => setIsInstallModalOpen(true)}
-        isBackendConnected={storageStatus.isBackendConnected}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-        dashboardTabs={dashboardTabs}
-        onDeleteCollection={deleteCollection}
-        accounts={accounts}
-        activeAccountId={activeAccountId}
-        onSwitchAccount={switchAccount}
-        onCreateAccount={createAccount}
-        onRenameAccount={renameAccount}
-        onDeleteAccount={deleteAccount}
+    <AppContext.Provider value={ctx}>
+      <div className="min-h-screen lg:flex">
+        {isDesktop && <Sidebar />}
+        <main className="flex-1 min-w-0 pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0">
+          {page === 'dex' && <DexView />}
+          {page === 'lists' && <CollectionsView />}
+          {page === 'studio' && <StudioView />}
+          {page === 'settings' && <SettingsView />}
+        </main>
+        {!isDesktop && <BottomNav />}
+      </div>
+
+      <Switcher open={switcherOpen} onClose={() => setSwitcherOpen(false)} />
+      <AccountSheet open={accountsOpen} onClose={() => setAccountsOpen(false)} />
+      <PokemonDetail
+        pokemon={detailPokemon}
+        onClose={() => setDetailId(null)}
+        onNavigate={(p) => setDetailId(p.id)}
       />
+      <AddToListSheet pokemon={addToListPokemon} onClose={() => setAddToListId(null)} />
+      <PokemonPicker target={pickerTarget} onClose={() => setPickerTarget(null)} />
+      <ViewsEditor open={viewsEditorOpen} onClose={() => setViewsEditorOpen(false)} />
+      <InstallSheet open={installOpen} onClose={() => setInstallOpen(false)} />
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 lg:px-8 pb-16">
-        {/* Progress Bar Header */}
-        <ProgressBar
-          caught={currentViewStats.caught}
-          total={currentViewStats.total}
-          percentage={currentViewStats.percentage}
-          label={getProgressLabel()}
-        />
-
-        {/* Filter and Search Bar */}
-        <FilterBar
-          filters={filters}
-          mode={mode}
-          collection={activeCollection}
-          onFilterChange={(partial) => setFilters(f => ({ ...f, ...partial }))}
-          onClearFilters={() => setFilters(f => ({
-            ...f,
-            search: '',
-            generation: 'all',
-            type: 'all',
-            status: 'all',
-            availability: 'all',
-            sortBy: 'dexAsc',
-            shinyOnly: false,
-            shadowOnly: false
-          }))}
-          onMarkRegionCaught={markRegionCaught}
-        />
-
-        {/* Pokémon Grid */}
-        <PokemonGrid
-          pokemonList={filteredPokemon}
-          mode={mode}
-          collection={activeCollection}
-          showGenderTracking={Boolean(filters.showGenderTracking)}
-          shinyOnly={Boolean(filters.shinyOnly)}
-          onToggleCaught={toggleCaught}
-          onToggleShiny={toggleShiny}
-          onToggleFeature={toggleFeature}
-          onOpenAddModal={setTargetPokemonForAdd}
-          onOpenDetailModal={setSelectedPokemonForDetail}
-          onResetFilters={handleResetFilters}
-        />
-      </main>
-
-      {/* Footer */}
-      <footer className="border-t border-slate-200 dark:border-slate-800/80 py-6 text-center text-xs text-slate-500 dark:text-slate-500">
-        <p>
-          Pokémon GO Dex Tracker · Data sourced from Pokémon GO Game Master &amp; PokéAPI · Not affiliated with Nintendo or Niantic.
-        </p>
-      </footer>
-
-      {/* Modals */}
-      <CustomCollectionsModal
-        isOpen={isCollectionsModalOpen}
-        onClose={() => setIsCollectionsModalOpen(false)}
-        collections={collections}
-        activeCollectionId={filters.activeCollectionId}
-        allPokemon={pokemonList}
-        onSelectCollection={(id) => setFilters(f => ({ ...f, activeCollectionId: id }))}
-        onCreateCollection={createCollection}
-        onDeleteCollection={deleteCollection}
-        onDeleteAllCollections={deleteAllCollections}
-        onOpenEditor={(coll) => setTargetCollectionForEdit(coll)}
-        onExportCollection={exportBackup}
-        onImportBackup={importBackup}
-      />
-
-      <CollectionEditorModal
-        isOpen={Boolean(targetCollectionForEdit)}
-        onClose={() => setTargetCollectionForEdit(null)}
-        collection={targetCollectionForEdit}
-        allPokemon={pokemonList}
-        onSaveItems={setCollectionItems}
-      />
-
-      <AddToCollectionModal
-        isOpen={Boolean(targetPokemonForAdd)}
-        pokemon={targetPokemonForAdd}
-        collections={collections}
-        onClose={() => setTargetPokemonForAdd(null)}
-        onToggleItem={(collId, pokeId) => toggleCollectionItem(collId, pokeId)}
-        onOpenCreateCollection={() => {
-          setTargetPokemonForAdd(null);
-          setIsCollectionsModalOpen(true);
-        }}
-      />
-
-      <SettingsModal
-        isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
-        storageStatus={storageStatus}
-        collections={collections}
-        onExport={exportBackup}
-        onImport={importBackup}
-        onReset={resetAllProgress}
-        onResetScope={resetScopeProgress}
-        onDeleteAllCollections={deleteAllCollections}
-        onOpenInstallModal={() => setIsInstallModalOpen(true)}
-        activeAccountName={accounts.find(a => a.id === activeAccountId)?.name || 'Haupt-Account'}
-        activeScopeName={getProgressLabel()}
-      />
-
-      <DashboardCustomizerModal
-        isOpen={isDashboardCustomizerOpen}
-        onClose={() => setIsDashboardCustomizerOpen(false)}
-        collections={collections}
-        currentTabs={dashboardTabs}
-        onSaveTabs={handleSaveDashboardTabs}
-        onDeleteCollection={deleteCollection}
-        onDeleteAllCollections={deleteAllCollections}
-        onExportPreset={exportBackup}
-        onExportCollection={exportBackup}
-      />
-
-      {selectedPokemonForDetail && (
-        <PokemonDetailModal
-          pokemon={selectedPokemonForDetail}
-          allPokemon={pokemonList}
-          mode={mode}
-          collection={activeCollection}
-          onClose={() => setSelectedPokemonForDetail(null)}
-          onNavigate={(p) => setSelectedPokemonForDetail(p)}
-          onToggleCaught={toggleCaught}
-          onToggleShiny={toggleShiny}
-          onToggleFeature={toggleFeature}
-        />
-      )}
-
-      <InstallAppModal
-        isOpen={isInstallModalOpen}
-        onClose={() => setIsInstallModalOpen(false)}
-      />
-
-      {/* Floating Scroll to Top Button */}
-      {showScrollTop && (
-        <button
-          type="button"
-          onClick={scrollToTop}
-          aria-label="Scroll to top"
-          className="fixed bottom-6 right-5 z-40 p-3 rounded-full bg-blue-600/90 hover:bg-blue-600 text-white shadow-lg shadow-blue-600/30 backdrop-blur-sm transition-all hover:scale-110 active:scale-95 cursor-pointer"
+      {toast && (
+        <div
+          className="fixed z-[60] left-3 right-3 bottom-[calc(88px+env(safe-area-inset-bottom))] lg:left-auto lg:right-6 lg:bottom-6 lg:w-[380px] anim-pop"
+          role="status"
+          aria-live="polite"
         >
-          <ArrowUp className="w-5 h-5" />
-        </button>
+          <div className="toast">
+            <Check className="w-4 h-4 shrink-0" />
+            <span className="truncate">{toast.message}</span>
+            {toast.actionLabel && (
+              <button type="button" onClick={() => { toast.onAction?.(); setToast(null); }}>
+                {toast.actionLabel}
+              </button>
+            )}
+          </div>
+        </div>
       )}
-    </div>
+    </AppContext.Provider>
   );
 };
+
 export default App;
