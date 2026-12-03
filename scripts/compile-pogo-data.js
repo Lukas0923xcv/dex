@@ -7,10 +7,11 @@ if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
 
-// 66 Species from National Dex #001 to #1025 currently unreleased in Pokémon GO (source: Bulbapedia)
+// 65 Species from National Dex #001 to #1025 currently unreleased in Pokémon GO (source: Bulbapedia)
+// Pyukumuku (771) debuted December 1, 2026 (Tropical Paradise)
 const UNRELEASED_DEX_NRS = new Set([
   489, 490, 493, // Phione, Manaphy, Arceus
-  746, 771, 772, 773, 801, // Wishiwashi, Pyukumuku, Type: Null, Silvally, Magearna
+  746, 772, 773, 801, // Wishiwashi, Type: Null, Silvally, Magearna
   833, 834, 868, 869, 871, 875, 878, 879, 880, 881, 882, 883, 896, 897, 898, 902, // Galar/Hisui unreleased
   951, 952, 953, 954, 963, 964, 967, 976, 981, 984, 985, 986, 987, 988, 989, 990, 991, 992, 993, 994, 995,
   1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009, 1010, 1014, 1015, 1016, 1017, 1018, 1020, 1021, 1022, 1023, 1024, 1025
@@ -93,10 +94,16 @@ function formatCostumeName(costume) {
     .join(' ');
 }
 
-// Megas present in the game data but not yet released in Pokémon GO (hidden until their debut)
-const UNRELEASED_MEGA_IDS = new Set([
-  'CLEFABLE_MEGA' // Mega Clefable debuts November 28, 2026
-]);
+// Megas present in the game data but not yet released in Pokémon GO (hidden until their debut).
+// Mega Clefable debuted November 28, 2026 (Clefable Super Mega Raid Day).
+const UNRELEASED_MEGA_IDS = new Set([]);
+
+// PokeAPI HOME sprite IDs for Megas that have no GO sprite in the Game Master assets yet
+// (without this they would show the plain base species icon)
+const MEGA_HOME_IDS = {
+  CLEFABLE_MEGA: 10278,
+  CHANDELURE_MEGA: 10291
+};
 
 // Event forms the generic costume detection misses (they use form IDs without a year/costume keyword)
 const EXTRA_EVENT_FORM_LABELS = {
@@ -118,21 +125,21 @@ const EXTRA_EVENT_FORM_LABELS = {
   // '25:HORIZONS' is Captain Pikachu, which is already added from Bulbapedia
 };
 
-// Species available as Dynamax in Pokémon GO (as of November 14, 2026).
-// Source: Game Master Dynamax data (Aug 2026) + debuts since then (Dialga, Palkia, Meltan, Melmetal, Regidrago).
-// Espurr/Meowstic have Game Master data but have not debuted yet.
+// Species available as Dynamax in Pokémon GO (as of December 3, 2026).
+// Source: Game Master Dynamax data (Aug 2026) + debuts since then (Dialga, Palkia, Meltan, Melmetal, Regidrago,
+// Espurr on the November 23, 2026 Max Monday; Meowstic by evolving Dynamax Espurr).
 const DYNAMAX_DEX_NRS = [
   1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 25, 26, 52, 58, 59, 63, 64, 65, 66, 67, 68, 92, 93, 94, 98, 99,
   106, 107, 111, 112, 113, 121, 125, 126, 129, 130, 131, 133, 134, 135, 136, 138, 139, 140, 141, 143,
   144, 145, 146, 163, 164, 196, 197, 213, 215, 236, 237, 239, 240, 242, 243, 244, 245, 249, 250,
   280, 281, 282, 302, 320, 321, 328, 329, 330, 349, 350, 363, 364, 365, 374, 375, 376, 377, 378, 379,
   380, 381, 415, 416, 461, 464, 466, 467, 470, 471, 475, 483, 484, 519, 520, 521, 524, 525, 526, 527,
-  528, 529, 530, 546, 547, 554, 555, 568, 569, 615, 633, 634, 635, 686, 687, 700, 761, 762, 763, 766,
+  528, 529, 530, 546, 547, 554, 555, 568, 569, 615, 633, 634, 635, 677, 678, 686, 687, 700, 761, 762, 763, 766,
   780, 808, 809, 810, 811, 812, 813, 814, 815, 816, 817, 818, 819, 820, 821, 822, 823, 831, 832, 848,
   849, 850, 851, 856, 857, 858, 861, 870, 884, 891, 892, 895
 ];
 
-// Gigantamax forms released in Pokémon GO (as of November 14, 2026)
+// Gigantamax forms released in Pokémon GO (as of December 3, 2026)
 const GIGANTAMAX_DEX_NRS = [3, 6, 9, 12, 25, 52, 68, 94, 99, 131, 143, 569, 812, 815, 818, 849, 861, 884];
 // PokeAPI HOME sprite IDs for each Gigantamax form (fallback when no GO sprite exists yet)
 const GIGANTAMAX_HOME_IDS = {
@@ -386,6 +393,14 @@ async function main() {
         pogoShiny = `https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm1012.fCOUNTERFEIT.s.icon.png`;
       }
 
+      // Newly released species without a GO icon in the Game Master assets yet: use the HOME render
+      // (Pyukumuku debuted December 1, 2026)
+      const NO_GO_ICON_SPECIES = new Set([771]);
+      if (NO_GO_ICON_SPECIES.has(dexNr) && !entry.assets) {
+        pogoIcon = homeArtwork;
+        pogoShiny = homeShiny;
+      }
+
       // Orthworm base shiny fallback (pm968.s.icon.png is missing upstream)
       if (dexNr === 968) {
         pogoShiny = homeShiny;
@@ -488,8 +503,12 @@ async function main() {
           const megaType2 = formatTypeName(mega.secondaryType) || type2;
           const homeFallback = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${dexNr}.png`;
           const homeShinyFallback = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/shiny/${dexNr}.png`;
-          const megaSprite = mega.assets?.image || entry.assets?.image || homeFallback;
-          const megaShiny = mega.assets?.shinyImage || entry.assets?.shinyImage || homeShinyFallback;
+          const megaHomeId = MEGA_HOME_IDS[mega.id];
+          const megaHome = megaHomeId && `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${megaHomeId}.png`;
+          const megaHomeShiny = megaHomeId && `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/shiny/${megaHomeId}.png`;
+          // Upstream points Megas without GO art at the plain base icon, so a HOME render wins over it
+          const megaSprite = megaHome || mega.assets?.image || entry.assets?.image || homeFallback;
+          const megaShiny = megaHomeShiny || mega.assets?.shinyImage || entry.assets?.shinyImage || homeShinyFallback;
 
           allItems.push({
             id: megaId,
@@ -506,7 +525,7 @@ async function main() {
             shinySpriteUrl: megaShiny,
             fallbackSpriteUrl: homeFallback,
             fallbackShinyUrl: homeShinyFallback,
-            officialArtworkUrl: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${dexNr}.png`,
+            officialArtworkUrl: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${megaHomeId || dexNr}.png`,
             hasShiny: true,
             isMega: true,
             isForm: false,
@@ -1455,11 +1474,12 @@ async function main() {
   });
 
   // Minior (Core Forms - Meteor Form is base)
-  // Green Core debuted in Orionids (Oct 2026), other Cores roll out during future meteor showers
+  // Green Core debuted in Orionids (Oct 2026), Yellow Core in Leonids (Nov 2026),
+  // other Cores roll out during future meteor showers
   const miniorCores = [
     { id: 'RED', label: 'Red Core', german: 'Roter Kern', pokeApiId: 10136, released: false },
     { id: 'ORANGE', label: 'Orange Core', german: 'Orangener Kern', pokeApiId: 10137, released: false },
-    { id: 'YELLOW', label: 'Yellow Core', german: 'Gelber Kern', pokeApiId: 10138, released: false },
+    { id: 'YELLOW', label: 'Yellow Core', german: 'Gelber Kern', pokeApiId: 10138, released: true },
     { id: 'GREEN', label: 'Green Core', german: 'Grüner Kern', pokeApiId: 10139, released: true },
     { id: 'BLUE', label: 'Blue Core', german: 'Hellblauer Kern', pokeApiId: 10140, released: false },
     { id: 'INDIGO', label: 'Indigo Core', german: 'Blauer Kern', pokeApiId: 10141, released: false },
@@ -1820,7 +1840,8 @@ async function main() {
     647, 648, 679, 680, 681, 701, 704, 705, 706, 707, 719, 757, 758, 769, 770,
     782, 783, 784, 785, 786, 787, 788, 791, 792, 793, 794, 795, 796, 797, 798,
     799, 800, 808, 809, 813, 814, 815, 816, 817, 818, 827, 828, 850, 851, 866,
-    872, 873, 894, 895, 901, 948, 949, 965, 966, 968, 971, 972, 973 // 971/972: Shiny Greavard debuted Halloween 2026
+    872, 873, 894, 895, 901, 948, 949, 965, 966, 968, 971, 972, 973, // 971/972: Shiny Greavard debuted Halloween 2026
+    771 // Pyukumuku debuted with its Shiny (Tropical Paradise, December 1, 2026)
   ];
 
   // Shiny locked species in Pokemon GO (never shiny):
