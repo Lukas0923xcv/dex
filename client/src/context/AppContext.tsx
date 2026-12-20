@@ -5,7 +5,7 @@ import { CustomCollection, DashboardTabConfig, Pokemon } from '../types';
 import { useDex } from '../hooks/useDex';
 import { PresetMode, ViewStat } from '../utils/viewPools';
 
-export type Page = 'dex' | 'lists' | 'studio' | 'settings';
+export type Page = 'home' | 'dex' | 'lists' | 'studio' | 'settings';
 export type CardSize = 'compact' | 'large';
 export type ListLayout = 'grid' | 'list';
 

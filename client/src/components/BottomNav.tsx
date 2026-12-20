@@ -1,11 +1,11 @@
 import React from 'react';
-import { LayoutGrid, List, SquarePlus, Settings } from 'lucide-react';
+import { Home, LayoutGrid, List, Settings } from 'lucide-react';
 import { Page, useApp } from '../context/AppContext';
 
 const TABS: Array<{ page: Page; label: string; icon: React.FC<{ className?: string }> }> = [
+  { page: 'home', label: 'Home', icon: Home },
   { page: 'dex', label: 'Dex', icon: LayoutGrid },
   { page: 'lists', label: 'Lists', icon: List },
-  { page: 'studio', label: 'Studio', icon: SquarePlus },
   { page: 'settings', label: 'Settings', icon: Settings },
 ];
 

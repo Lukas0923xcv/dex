@@ -41,7 +41,7 @@ export const DexView: React.FC = () => {
     mode, filters, setFilters, filteredPokemon, currentViewStats, currentTitle, activeCollection, isDesktop,
     accounts, activeAccountId, storageStatus, openAccounts, setPage, listLayout, setListLayout, markFilteredCaught,
     pokemonList, openPicker, openStudio, togglePin, pinnedIds, deleteCollection, exportBackup, showToast,
-    openViewsEditor
+    openViewsEditor, openSwitcher
   } = app;
 
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -341,7 +341,10 @@ export const DexView: React.FC = () => {
           <div className="cap mb-1.5">{eyebrow}</div>
           <div className="flex items-center gap-3 min-w-0">
             {list ? <span className="sq !w-3.5 !h-3.5" style={{ background: list.color }} /> : viewMeta && <ViewBadge color={viewMeta.color} icon={viewMeta.icon} large />}
-            <h1 className="dsp text-[32px] leading-[36px] font-bold truncate">{currentTitle}</h1>
+            <button type="button" className="flex items-center gap-2 min-w-0 rounded-[10px] hover:bg-surface-2 -ml-1.5 px-1.5" onClick={openSwitcher} aria-label={`${currentTitle}. Switch view or list`}>
+              <h1 className="dsp text-[32px] leading-[36px] font-bold truncate">{currentTitle}</h1>
+              <ChevronDown className="w-6 h-6 flex-none text-ink-2" />
+            </button>
           </div>
           {list?.description && <p className="text-[15px] text-ink-2 mt-2 max-w-[640px]">{list.description}</p>}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 mt-3">
