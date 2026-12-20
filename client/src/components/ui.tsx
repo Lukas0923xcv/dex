@@ -279,30 +279,63 @@ export interface MenuItem {
 
 export const MenuButton: React.FC<{ items: MenuItem[]; label: string; children: React.ReactNode; className?: string; align?: 'left' | 'right' }> = ({ items, label, children, className, align = 'right' }) => {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<React.CSSProperties>({});
   const ref = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const visibleItems = items.filter(i => !i.hidden);
+
+  // The menu is fixed to the viewport so containers with overflow: hidden (the view header) cannot clip it.
+  // It opens upward when there is not enough room below the button.
+  const place = () => {
+    const r = btnRef.current?.getBoundingClientRect();
+    if (!r) return;
+    const height = visibleItems.length * 40 + 14;
+    const below = window.innerHeight - r.bottom;
+    const vertical: React.CSSProperties = below < height + 8 && r.top > below
+      ? { bottom: window.innerHeight - r.top + 4 }
+      : { top: r.bottom + 4 };
+    const horizontal: React.CSSProperties = align === 'right'
+      ? { right: Math.max(8, window.innerWidth - r.right) }
+      : { left: Math.max(8, r.left) };
+    setPos({ position: 'fixed', ...vertical, ...horizontal });
+  };
+
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent | TouchEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const close = () => setOpen(false);
     document.addEventListener('mousedown', onDown);
     document.addEventListener('touchstart', onDown);
     window.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
     return () => {
       document.removeEventListener('mousedown', onDown);
       document.removeEventListener('touchstart', onDown);
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
     };
   }, [open]);
   return (
     <div className="relative" ref={ref}>
-      <button type="button" className={className || 'iconbtn'} aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+      <button
+        ref={btnRef}
+        type="button"
+        className={className || 'iconbtn'}
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => { if (!open) place(); setOpen(o => !o); }}
+      >
         {children}
       </button>
       {open && (
-        <div className={`menu anim-pop top-full mt-1 ${align === 'right' ? 'right-0' : 'left-0'}`} role="menu">
-          {items.filter(i => !i.hidden).map(i => (
+        <div className="menu anim-pop !z-[70]" style={pos} role="menu">
+          {visibleItems.map(i => (
             <button
               key={i.label}
               type="button"
