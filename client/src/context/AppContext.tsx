@@ -36,6 +36,10 @@ export type AppCtx = ReturnType<typeof useDex> & {
   dashboardTabs: DashboardTabConfig[];
   saveDashboardTabs: (tabs: DashboardTabConfig[]) => void;
   pinnedIds: Set<string>;
+  /** Pinned views and lists in order: "preset:<mode>" or "list:<collectionId>" */
+  pinnedKeys: string[];
+  isPinned: (key: string) => boolean;
+  togglePinKey: (key: string) => void;
   togglePin: (collectionId: string) => void;
   activeCollection: CustomCollection | undefined;
   currentTitle: string;

@@ -21,7 +21,7 @@ const matches = (text: string, q: string) => text.toLowerCase().includes(q);
 
 /** Desktop command palette for dex views and lists (⌘K). Also usable on phones. */
 export const Switcher: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
-  const { presetViews, viewStats, collections, pinnedIds, mode, activeCollection, selectPreset, selectCollection, togglePin, openStudio } = useApp();
+  const { presetViews, viewStats, collections, pinnedIds, mode, activeCollection, selectPreset, selectCollection, togglePin, togglePinKey, openStudio } = useApp();
   const [q, setQ] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [cursor, setCursor] = useState(0);
@@ -68,7 +68,7 @@ export const Switcher: React.FC<{ open: boolean; onClose: () => void }> = ({ ope
     else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'p') {
       e.preventDefault();
       const it = items[cursor];
-      if (it?.kind === 'list') togglePin(it.id);
+      if (it) togglePinKey(it.kind === 'list' ? `list:${it.id}` : `preset:${it.id}`);
     }
   };
 

@@ -12,14 +12,14 @@ const NEXT_SORT: Record<ListSort, ListSort> = { recent: 'name', name: 'progress'
 export const CollectionsView: React.FC = () => {
   const {
     presetViews, viewStats, collections, pinnedIds, mode, activeCollection, page, selectPreset, selectCollection,
-    togglePin, openStudio, openViewsEditor
+    togglePin, isPinned, togglePinKey, openStudio, openViewsEditor
   } = useApp();
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<ListSort>(() => (localStorage.getItem('pogo_list_sort_v1') as ListSort) || 'recent');
   const setSortSaved = (s: ListSort) => { localStorage.setItem('pogo_list_sort_v1', s); setSort(s); };
 
   const query = q.trim().toLowerCase();
-  const views = presetViews.filter(v => v.visible || query).filter(v => !query || v.label.toLowerCase().includes(query));
+  const views = presetViews.filter(v => !query || v.label.toLowerCase().includes(query));
   const matching = useMemo(
     () => collections.filter(c => !query || c.name.toLowerCase().includes(query) || (c.description || '').toLowerCase().includes(query)),
     [collections, query]
@@ -84,30 +84,40 @@ export const CollectionsView: React.FC = () => {
         <section className="mb-6">
           <div className="flex items-center justify-between mb-2">
             <h2 className="cap">Dex views</h2>
-            <button type="button" className="text-[13px] font-medium text-ink-2 hover:text-ink h-8" onClick={openViewsEditor}>Reorder &amp; hide</button>
+            <button type="button" className="text-[13px] font-medium text-ink-2 hover:text-ink h-8" onClick={openViewsEditor}>Reorder pinned</button>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {views.map(v => {
               const st = viewStats[v.mode];
               const current = isCurrentView(v.mode);
               return (
-                <button
-                  key={v.mode}
-                  type="button"
-                  onClick={() => selectPreset(v.mode)}
-                  className="vcard"
-                  style={{ '--vc': VIEW_META[v.mode].color } as React.CSSProperties}
-                  aria-current={current ? 'page' : undefined}
-                >
-                  <span className="flex items-center gap-2 mb-2">
-                    <ViewBadge color={VIEW_META[v.mode].color} icon={VIEW_META[v.mode].icon} />
-                    <span className="flex-1 min-w-0 font-semibold text-[15px] truncate">{v.label}</span>
-                  </span>
-                  <span className="flex items-center gap-2">
-                    <Progress value={st.percentage} color={VIEW_META[v.mode].color} thin className="flex-1" />
-                    <span className="tnum text-[12px] font-semibold">{st.percentage}%</span>
-                  </span>
-                </button>
+                <div key={v.mode} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => selectPreset(v.mode)}
+                    className="vcard w-full"
+                    style={{ '--vc': VIEW_META[v.mode].color } as React.CSSProperties}
+                    aria-current={current ? 'page' : undefined}
+                  >
+                    <span className="flex items-center gap-2 mb-2 pr-7">
+                      <ViewBadge color={VIEW_META[v.mode].color} icon={VIEW_META[v.mode].icon} />
+                      <span className="flex-1 min-w-0 font-semibold text-[15px] truncate">{v.label}</span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      <Progress value={st.percentage} color={VIEW_META[v.mode].color} thin className="flex-1" />
+                      <span className="tnum text-[12px] font-semibold">{st.percentage}%</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`absolute top-1.5 right-1.5 w-8 h-8 grid place-items-center rounded-[8px] hover:bg-surface-3 ${isPinned(`preset:${v.mode}`) ? 'text-ink' : 'text-ink-3'}`}
+                    aria-pressed={isPinned(`preset:${v.mode}`)}
+                    aria-label={isPinned(`preset:${v.mode}`) ? `Unpin ${v.label}` : `Pin ${v.label}`}
+                    onClick={() => togglePinKey(`preset:${v.mode}`)}
+                  >
+                    <Pin className={`w-4 h-4 ${isPinned(`preset:${v.mode}`) ? 'fill-current' : ''}`} />
+                  </button>
+                </div>
               );
             })}
           </div>

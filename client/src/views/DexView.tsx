@@ -40,7 +40,7 @@ export const DexView: React.FC = () => {
   const {
     mode, filters, setFilters, filteredPokemon, currentViewStats, currentTitle, activeCollection, isDesktop,
     accounts, activeAccountId, storageStatus, openAccounts, setPage, listLayout, setListLayout, markFilteredCaught,
-    pokemonList, openPicker, openStudio, togglePin, pinnedIds, deleteCollection, exportBackup, showToast,
+    pokemonList, openPicker, openStudio, togglePin, pinnedIds, isPinned, togglePinKey, deleteCollection, exportBackup, showToast,
     openViewsEditor, openSwitcher
   } = app;
 
@@ -130,7 +130,7 @@ export const DexView: React.FC = () => {
 
   const overflowItems = isList ? [
     { label: 'Edit Pokémon', icon: <Pencil className="w-4 h-4" />, onClick: editPokemon, hidden: isDesktop },
-    { label: pinnedIds.has(list!.id) ? 'Unpin from sidebar' : 'Pin to sidebar', icon: pinnedIds.has(list!.id) ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />, onClick: () => togglePin(list!.id) },
+    { label: pinnedIds.has(list!.id) ? 'Unpin' : 'Pin', icon: pinnedIds.has(list!.id) ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />, onClick: () => togglePin(list!.id) },
     { label: 'Export JSON', icon: <Download className="w-4 h-4" />, onClick: exportList, hidden: isDesktop },
     { label: 'Mark shown as not caught', icon: <Undo2 className="w-4 h-4" />, onClick: () => markAll(false) },
     { label: 'Delete list', icon: <Trash2 className="w-4 h-4" />, onClick: removeList, danger: true },
@@ -138,7 +138,8 @@ export const DexView: React.FC = () => {
     { label: 'Mark all caught', icon: <Check className="w-4 h-4" />, onClick: () => markAll(true), hidden: isDesktop },
     { label: 'Mark shown as not caught', icon: <Undo2 className="w-4 h-4" />, onClick: () => markAll(false) },
     { label: 'Export this view', icon: <Download className="w-4 h-4" />, onClick: exportView },
-    { label: 'Reorder & hide views', icon: <Eye className="w-4 h-4" />, onClick: openViewsEditor },
+    { label: isPinned(`preset:${mode}`) ? 'Unpin' : 'Pin', icon: isPinned(`preset:${mode}`) ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />, onClick: () => togglePinKey(`preset:${mode}`) },
+    { label: 'Reorder pinned', icon: <Eye className="w-4 h-4" />, onClick: openViewsEditor },
   ];
 
   const progressText = (
