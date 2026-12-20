@@ -84,20 +84,48 @@ export const App: React.FC = () => {
     return out;
   }, [dashboardTabs]);
 
-  const pinnedIds = useMemo(() => new Set(
-    dashboardTabs.filter(t => t.type === 'custom' && t.visible && t.collectionId).map(t => t.collectionId as string)
-  ), [dashboardTabs]);
+  // One pin system for built-in views and lists: a dashboard tab with visible = true is pinned.
+  // Pinned items show in the sidebar and on the dashboard, in dashboardTabs order.
+  const pinnedKeys = useMemo(() => {
+    const out: string[] = [];
+    for (const t of dashboardTabs) {
+      if (!t.visible) continue;
+      if (t.type === 'preset' && (PRESET_MODES as string[]).includes(t.id)) out.push(`preset:${t.id}`);
+      else if (t.type === 'custom' && t.collectionId && collections.some(c => c.id === t.collectionId)) out.push(`list:${t.collectionId}`);
+    }
+    return out;
+  }, [dashboardTabs, collections]);
 
-  const togglePin = useCallback((collectionId: string) => {
+  const pinnedIds = useMemo(() => new Set(
+    pinnedKeys.filter(k => k.startsWith('list:')).map(k => k.slice(5))
+  ), [pinnedKeys]);
+
+  const isPinned = useCallback((key: string) => pinnedKeys.includes(key), [pinnedKeys]);
+
+  const togglePinKey = useCallback((key: string) => {
+    if (key.startsWith('preset:')) {
+      const m = key.slice(7) as PresetMode;
+      const exists = dashboardTabs.some(t => t.id === m);
+      const next: DashboardTabConfig[] = exists
+        ? dashboardTabs.map(t => (t.id === m ? { ...t, visible: !t.visible } : t))
+        : [...dashboardTabs, { id: m, label: PRESET_LABELS[m], type: 'preset', visible: true }];
+      saveDashboardTabs(next);
+      return;
+    }
+    const collectionId = key.slice(5);
     const coll = collections.find(c => c.id === collectionId);
     if (!coll) return;
     const tabId = `custom:${collectionId}`;
-    const exists = dashboardTabs.some(t => t.id === tabId);
-    const next: DashboardTabConfig[] = exists
-      ? dashboardTabs.map(t => (t.id === tabId ? { ...t, visible: !t.visible } : t))
-      : [...dashboardTabs, { id: tabId, label: coll.name, type: 'custom', collectionId, visible: true, color: coll.color }];
+    const tab = dashboardTabs.find(t => t.id === tabId);
+    // A newly pinned item goes to the end of the pinned order
+    const rest = dashboardTabs.filter(t => t.id !== tabId);
+    const next: DashboardTabConfig[] = tab?.visible
+      ? dashboardTabs.map(t => (t.id === tabId ? { ...t, visible: false } : t))
+      : [...rest, { ...(tab || { id: tabId, label: coll.name, type: 'custom' as const, collectionId, color: coll.color }), visible: true }];
     saveDashboardTabs(next);
   }, [collections, dashboardTabs, saveDashboardTabs]);
+
+  const togglePin = useCallback((collectionId: string) => togglePinKey(`list:${collectionId}`), [togglePinKey]);
 
   const activeCollection: CustomCollection | undefined = mode === 'custom'
     ? collections.find(c => c.id === filters.activeCollectionId)
@@ -168,7 +196,7 @@ export const App: React.FC = () => {
   const ctx: AppCtx = {
     ...dex,
     page, setPage, isDesktop, isWide, viewStats, presetViews, dashboardTabs, saveDashboardTabs,
-    pinnedIds, togglePin, activeCollection, currentTitle, selectPreset, selectCollection, tapPokemon, showToast,
+    pinnedIds, pinnedKeys, isPinned, togglePinKey, togglePin, activeCollection, currentTitle, selectPreset, selectCollection, tapPokemon, showToast,
     openSwitcher: () => setSwitcherOpen(true),
     openAccounts: () => setAccountsOpen(true),
     openDetail: (p) => setDetailId(p.id),

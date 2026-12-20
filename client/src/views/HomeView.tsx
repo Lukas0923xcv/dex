@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ChevronDown, EyeOff, Pin, Plus, Search, Settings2, Star, Upload } from 'lucide-react';
+import { ArrowRight, ChevronDown, Pin, Plus, Search, Settings2, Star, Upload } from 'lucide-react';
 import { useApp, VIEW_META } from '../context/AppContext';
 import { storage } from '../services/storage';
 import { PRESET_MODES, PresetMode, filterPresetPool, isCaughtForPreset, toStat } from '../utils/viewPools';
@@ -7,7 +7,7 @@ import { isPokemonInRegion } from '../utils/regions';
 import { REGIONS } from '../components/FilterPanel';
 import { sortLists } from '../components/Switcher';
 import { Avatar, Progress, ViewBadge, fmt } from '../components/ui';
-import { CustomCollection, DashboardTabConfig } from '../types';
+import { CustomCollection } from '../types';
 
 type Flags = { caught?: boolean; shinyCaught?: boolean; shadowCaught?: boolean };
 
@@ -74,8 +74,8 @@ const IconBtn: React.FC<{ on: boolean; label: string; onClick: () => void; child
 /** Start page: featured progress, region breakdown, views and pinned lists, all lists */
 export const HomeView: React.FC = () => {
   const {
-    accounts, activeAccountId, storageStatus, presetViews, viewStats, collections, pinnedIds, togglePin, pokemonList, mode,
-    dashboardTabs, saveDashboardTabs, selectPreset, selectCollection, setFilters, openAccounts, openSwitcher,
+    accounts, activeAccountId, storageStatus, presetViews, viewStats, collections, pinnedKeys, isPinned, togglePinKey, pokemonList, mode,
+    selectPreset, selectCollection, setFilters, openAccounts, openSwitcher,
     openStudio, openViewsEditor, isDesktop
   } = useApp();
 
@@ -157,24 +157,21 @@ export const HomeView: React.FC = () => {
     setFilters(f => ({ ...f, generation: id, status: 'uncaught' }));
   };
 
-  // ---------- Views & pinned lists ----------
-  const started = visible.filter(v => viewStats[v.mode].caught > 0);
-  const notStarted = visible.filter(v => viewStats[v.mode].caught === 0);
-  const shownViews = started.length ? started : visible.slice(0, 1);
-  const pinned = collections.filter(c => pinnedIds.has(c.id));
-  const cards: Item[] = [...shownViews.map(v => presetItem(v.mode)), ...pinned.map(listItem)];
-
-  const hideNotStarted = () => {
-    const hide = new Set<string>(notStarted.filter(v => !shownViews.includes(v)).map(v => v.mode));
-    const next: DashboardTabConfig[] = dashboardTabs.map(t => (t.type === 'preset' && hide.has(t.id) ? { ...t, visible: false } : t));
-    for (const m of hide) {
-      if (!next.some(t => t.id === m)) next.push({ id: m, label: m, type: 'preset', visible: false });
-    }
-    saveDashboardTabs(next);
-  };
-
-  const allLists = sortLists(collections, 'recent');
+  // ---------- Pinned (views and lists use the same pin) ----------
+  const cards = pinnedKeys.map(itemByKey).filter((x): x is Item => Boolean(x));
+  const allItems: Item[] = [...PRESET_MODES.map(presetItem), ...sortLists(collections, 'recent').map(listItem)];
   const totalCaughtInLists = collections.reduce((n, c) => n + c.caughtItems, 0);
+
+  const starBtn = (it: Item) => (
+    <IconBtn on={isFeatured(it.key)} label={isFeatured(it.key) ? `Remove ${it.label} from top` : `Show ${it.label} at the top`} onClick={() => toggleFeatured(it.key)}>
+      <Star className={`w-4 h-4 ${isFeatured(it.key) ? 'fill-current' : ''}`} />
+    </IconBtn>
+  );
+  const pinBtn = (it: Item) => (
+    <IconBtn on={isPinned(it.key)} label={isPinned(it.key) ? `Unpin ${it.label}` : `Pin ${it.label}`} onClick={() => togglePinKey(it.key)}>
+      <Pin className={`w-4 h-4 ${isPinned(it.key) ? 'fill-current' : ''}`} />
+    </IconBtn>
+  );
 
   /** Card used for views and pinned lists alike */
   const card = (it: Item) => (
@@ -191,14 +188,8 @@ export const HomeView: React.FC = () => {
         {it.icon ? <ViewBadge color={it.color} icon={it.icon} /> : <ViewBadge color={it.color} />}
         <span className="flex-1 min-w-0 font-semibold text-[15px] truncate" title={it.label}>{it.label}</span>
         <span className="flex -my-1.5 -mr-1.5">
-          <IconBtn on={isFeatured(it.key)} label={isFeatured(it.key) ? `Remove ${it.label} from top` : `Show ${it.label} at the top`} onClick={() => toggleFeatured(it.key)}>
-            <Star className={`w-4 h-4 ${isFeatured(it.key) ? 'fill-current' : ''}`} />
-          </IconBtn>
-          {it.list && (
-            <IconBtn on label={`Unpin ${it.label}`} onClick={() => togglePin(it.list!.id)}>
-              <Pin className="w-4 h-4 fill-current" />
-            </IconBtn>
-          )}
+          {starBtn(it)}
+          {pinBtn(it)}
         </span>
       </span>
       <span className="flex items-center gap-2">
@@ -291,30 +282,23 @@ export const HomeView: React.FC = () => {
 
       <section className="mb-6">
         <div className="flex items-center justify-between mb-2">
-          <h2 className="cap">Views &amp; pinned lists</h2>
+          <h2 className="cap">Pinned · {cards.length}</h2>
           <button type="button" className="flex items-center gap-1.5 text-[13px] font-medium text-ink-2 hover:text-ink h-8" onClick={openViewsEditor}>
-            <Settings2 className="w-4 h-4" />Manage views
+            <Settings2 className="w-4 h-4" />Reorder
           </button>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
-          {cards.map(card)}
-        </div>
-        {notStarted.filter(v => !shownViews.includes(v)).length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 mt-3 text-[13px] text-ink-2">
-            <span>Not started:</span>
-            {notStarted.filter(v => !shownViews.includes(v)).map(v => (
-              <button key={v.mode} type="button" className="tag hover:text-ink" onClick={() => selectPreset(v.mode)}>{v.label}</button>
-            ))}
-            <button type="button" className="flex items-center gap-1 font-medium hover:text-ink ml-1" onClick={hideNotStarted}>
-              <EyeOff className="w-3.5 h-3.5" />Hide these
-            </button>
+        {cards.length > 0 ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+            {cards.map(card)}
           </div>
+        ) : (
+          <p className="panel p-4 text-[14px] text-ink-2">Nothing pinned. Use the pin on a view or list below.</p>
         )}
       </section>
 
       <section>
         <div className="flex items-center justify-between mb-2">
-          <h2 className="cap">All lists{collections.length > 0 ? ` · ${collections.length} · ${fmt(totalCaughtInLists)} caught` : ''}</h2>
+          <h2 className="cap">All views &amp; lists{collections.length > 0 ? ` · ${fmt(totalCaughtInLists)} caught in lists` : ''}</h2>
           <div className="flex items-center gap-3">
             <button type="button" className="flex items-center gap-1.5 text-[13px] font-medium text-ink-2 hover:text-ink h-8" onClick={() => openStudio('import')}>
               <Upload className="w-4 h-4" />Import
@@ -324,32 +308,21 @@ export const HomeView: React.FC = () => {
             </button>
           </div>
         </div>
-        {allLists.length === 0 ? (
-          <p className="panel p-5 text-[14px] text-ink-2">No lists yet. A list groups Pokémon for one goal, for example a shiny living dex for one region.</p>
-        ) : (
-          <div className="panel px-4">
-            {allLists.map(c => {
-              const it = listItem(c);
-              const isPinned = pinnedIds.has(c.id);
-              return (
-                <div key={c.id} className="flex items-center gap-3 min-h-[52px] border-b border-line last:border-0">
-                  <button type="button" className="flex-1 min-w-0 flex items-center gap-3 py-2 text-left" onClick={() => selectCollection(c.id)}>
-                    <span className="sq" style={{ background: c.color }} />
-                    <span className="flex-1 min-w-0 font-medium text-[15px] truncate">{c.name}</span>
-                    <Progress value={it.percentage} color={c.color} thin className="w-[90px] sm:w-[160px] flex-none" />
-                    <span className="tnum text-[12px] text-ink-2 w-[72px] text-right flex-none">{c.caughtItems}/{c.totalItems}</span>
-                  </button>
-                  <IconBtn on={isFeatured(it.key)} label={isFeatured(it.key) ? `Remove ${c.name} from top` : `Show ${c.name} at the top`} onClick={() => toggleFeatured(it.key)}>
-                    <Star className={`w-4 h-4 ${isFeatured(it.key) ? 'fill-current' : ''}`} />
-                  </IconBtn>
-                  <IconBtn on={isPinned} label={isPinned ? `Unpin ${c.name}` : `Pin ${c.name}`} onClick={() => togglePin(c.id)}>
-                    <Pin className={`w-4 h-4 ${isPinned ? 'fill-current' : ''}`} />
-                  </IconBtn>
-                </div>
-              );
-            })}
-          </div>
-        )}
+        <div className="panel px-4">
+          {allItems.map(it => (
+            <div key={it.key} className="flex items-center gap-3 min-h-[52px] border-b border-line last:border-0">
+              <button type="button" className="flex-1 min-w-0 flex items-center gap-3 py-2 text-left" onClick={() => open(it)}>
+                {it.icon ? <ViewBadge color={it.color} icon={it.icon} /> : <ViewBadge color={it.color} />}
+                <span className="flex-1 min-w-0 font-medium text-[15px] truncate">{it.label}</span>
+                <span className="hidden sm:inline text-[12px] text-ink-3 w-[40px]">{it.preset ? 'View' : 'List'}</span>
+                <Progress value={it.percentage} color={it.color} thin className="w-[90px] sm:w-[160px] flex-none" />
+                <span className="tnum text-[12px] text-ink-2 w-[80px] text-right flex-none">{fmt(it.caught)}/{fmt(it.total)}</span>
+              </button>
+              {starBtn(it)}
+              {pinBtn(it)}
+            </div>
+          ))}
+        </div>
       </section>
     </div>
   );

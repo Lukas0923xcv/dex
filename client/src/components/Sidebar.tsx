@@ -1,8 +1,8 @@
 import React from 'react';
 import { ChevronsUpDown, Home, LayoutGrid, List, Plus, Search, Settings } from 'lucide-react';
-import { VIEW_META, useApp } from '../context/AppContext';
+import { PRESET_LABELS, VIEW_META, useApp } from '../context/AppContext';
 import { PresetMode } from '../utils/viewPools';
-import { Avatar } from './ui';
+import { Avatar, ViewBadge } from './ui';
 import { LogoMark } from './Logo';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -10,13 +10,12 @@ export const MOD_KEY = isMac ? '⌘' : 'Ctrl';
 
 export const Sidebar: React.FC = () => {
   const {
-    accounts, activeAccountId, storageStatus, mode, page, collections, pinnedIds, activeCollection, currentTitle,
-    selectCollection, openSwitcher, openAccounts, openStudio, setPage
+    accounts, activeAccountId, storageStatus, mode, page, collections, pinnedKeys, activeCollection, currentTitle,
+    viewStats, selectPreset, selectCollection, openSwitcher, openAccounts, openStudio, openViewsEditor, setPage
   } = useApp();
 
   const account = accounts.find(a => a.id === activeAccountId);
   const online = storageStatus.isBackendConnected;
-  const pinned = collections.filter(c => pinnedIds.has(c.id));
   const onDex = page === 'dex';
   const dexColor = mode === 'custom' ? activeCollection?.color : VIEW_META[mode as PresetMode]?.color;
 
@@ -71,26 +70,48 @@ export const Sidebar: React.FC = () => {
           <span className="r"><span className="kbd">{MOD_KEY === '⌘' ? '⌘K' : 'Ctrl K'}</span></span>
         </button>
 
-        {pinned.length > 0 && (
-          <>
-            <div className="px-2.5 pt-6 pb-2"><span className="cap">Pinned</span></div>
-            {pinned.map(c => (
+        <div className="flex items-center justify-between px-2.5 pt-6 pb-2">
+          <span className="cap">Pinned</span>
+          <button type="button" onClick={openViewsEditor} className="text-[12px] font-medium text-ink-2 hover:text-ink">Edit</button>
+        </div>
+        {pinnedKeys.map(key => {
+          if (key.startsWith('preset:')) {
+            const m = key.slice(7) as PresetMode;
+            return (
               <button
-                key={c.id}
+                key={key}
                 type="button"
                 className="si"
-                style={{ '--vc': c.color } as React.CSSProperties}
-                aria-current={onDex && mode === 'custom' && activeCollection?.id === c.id ? 'page' : undefined}
-                onClick={() => selectCollection(c.id)}
-                title={c.name}
+                style={{ '--vc': VIEW_META[m].color } as React.CSSProperties}
+                aria-current={onDex && mode === m ? 'page' : undefined}
+                onClick={() => selectPreset(m)}
+                title={PRESET_LABELS[m]}
               >
-                <span className="sq" style={{ background: c.color }} />
-                <span className="truncate">{c.name}</span>
-                <span className="r">{c.caughtItems}/{c.totalItems}</span>
+                <ViewBadge color={VIEW_META[m].color} icon={VIEW_META[m].icon} />
+                <span className="truncate">{PRESET_LABELS[m]}</span>
+                <span className="r">{viewStats[m].percentage}%</span>
               </button>
-            ))}
-          </>
-        )}
+            );
+          }
+          const c = collections.find(x => x.id === key.slice(5));
+          if (!c) return null;
+          return (
+            <button
+              key={key}
+              type="button"
+              className="si"
+              style={{ '--vc': c.color } as React.CSSProperties}
+              aria-current={onDex && mode === 'custom' && activeCollection?.id === c.id ? 'page' : undefined}
+              onClick={() => selectCollection(c.id)}
+              title={c.name}
+            >
+              <span className="sq" style={{ background: c.color }} />
+              <span className="truncate">{c.name}</span>
+              <span className="r">{c.caughtItems}/{c.totalItems}</span>
+            </button>
+          );
+        })}
+        {pinnedKeys.length === 0 && <p className="px-2.5 text-[13px] text-ink-2">Pin views or lists to keep them here.</p>}
       </nav>
 
       <div className="px-3 pb-4 pt-2 border-t border-line">
