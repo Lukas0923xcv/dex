@@ -11,6 +11,7 @@ import {
 import { Sidebar } from './components/Sidebar';
 import { BottomNav } from './components/BottomNav';
 import { DexView } from './views/DexView';
+import { HomeView } from './views/HomeView';
 import { CollectionsView } from './views/CollectionsView';
 import { StudioView } from './views/StudioView';
 import { SettingsView } from './views/SettingsView';
@@ -37,7 +38,7 @@ export const App: React.FC = () => {
 
   const isDesktop = useIsDesktop();
   const isWide = useIsWide();
-  const [page, setPageState] = useState<Page>('dex');
+  const [page, setPageState] = useState<Page>('home');
   const [statsVersion, setStatsVersion] = useState(0);
   const viewStats = useViewStats(activeAccountId, mode, pokemonList, statsVersion);
   const [firstRun, setFirstRun] = useState(() => needsFirstRun());
@@ -201,6 +202,7 @@ export const App: React.FC = () => {
       <div className="min-h-screen lg:flex">
         {isDesktop && <Sidebar />}
         <main className="flex-1 min-w-0 pb-[calc(96px+env(safe-area-inset-bottom))] lg:pb-0">
+          {page === 'home' && <HomeView />}
           {page === 'dex' && <DexView />}
           {page === 'lists' && <CollectionsView />}
           {page === 'studio' && <StudioView />}
