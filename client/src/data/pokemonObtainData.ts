@@ -168,6 +168,10 @@ const REGIONAL_DATA_BY_ID: Record<string, RegionalInfo> = {
   'poke_666_form_vivillon_sun':              { isRegional: true, regionName: 'Mexico / Madagascar / Northern Australia', countries: 'Mexico, Madagascar, Northern Australia (Sun Pattern)' },
   'poke_666_form_vivillon_tundra':           { isRegional: true, regionName: 'Iceland / Northern Scandinavia', countries: 'Iceland, Northern Norway, Northern Sweden, Hokkaido (Tundra Pattern)' },
 
+  // ── Minior Cores (Hemisphere Exclusives) ───────────────────
+  'poke_774_special_red':  { isRegional: true, regionName: 'Northern Hemisphere', hemisphere: 'Northern Hemisphere', countries: 'Northern Hemisphere (Geminids 2026)' },
+  'poke_774_special_blue': { isRegional: true, regionName: 'Southern Hemisphere', hemisphere: 'Southern Hemisphere', countries: 'Southern Hemisphere (Geminids 2026)' },
+
   // ── Explicit Non-Regional Overrides for Alternate Forms ────
   // Base species are regional, but these forms are globally accessible!
   'poke_83_form_farfetchd_galarian':  { isRegional: false, notes: "Galarian Farfetch'd is available worldwide via 7km Eggs and Raids (only Kantonian Farfetch'd is East Asia exclusive)" },
@@ -548,7 +552,7 @@ const FORM_OBTAIN_METHODS: Record<string, ObtainMethodDetail[]> = {
     { type: 'wild', label: 'Meteor Shower (Orionids)', badgeColor: 'emerald', description: 'Debuted during the Orionids meteor shower (October 2026). Encountered in the wild in Meteor Form from 5:00 PM to 9:00 PM local time and reveals its Green Core upon capture.', available: true }
   ],
   'poke_774_special_red': [
-    { type: 'special', label: 'Upcoming Meteor Shower', badgeColor: 'slate', description: 'Rolls out in an upcoming "Minior Showers" event window (2026–2027).', available: false }
+    { type: 'wild', label: 'Meteor Shower (Geminids)', badgeColor: 'emerald', description: 'Debuted during the Geminids meteor shower (December 11–16, 2026), exclusively in the Northern Hemisphere. Encountered in the wild in Meteor Form from 5:00 PM to 9:00 PM local time and reveals its Red Core upon capture.', available: true }
   ],
   'poke_774_special_orange': [
     { type: 'special', label: 'Upcoming Meteor Shower', badgeColor: 'slate', description: 'Rolls out in an upcoming "Minior Showers" event window (2026–2027).', available: false }
@@ -557,13 +561,27 @@ const FORM_OBTAIN_METHODS: Record<string, ObtainMethodDetail[]> = {
     { type: 'wild', label: 'Meteor Shower (Leonids)', badgeColor: 'emerald', description: 'Debuted during the Leonids meteor shower (November 14–19, 2026). Encountered in the wild in Meteor Form from 5:00 PM to 9:00 PM local time and reveals its Yellow Core upon capture.', available: true }
   ],
   'poke_774_special_blue': [
-    { type: 'special', label: 'Upcoming Meteor Shower', badgeColor: 'slate', description: 'Rolls out in an upcoming "Minior Showers" event window (2026–2027).', available: false }
+    { type: 'wild', label: 'Meteor Shower (Geminids)', badgeColor: 'emerald', description: 'Debuted during the Geminids meteor shower (December 11–16, 2026), exclusively in the Southern Hemisphere. Encountered in the wild in Meteor Form from 5:00 PM to 9:00 PM local time and reveals its Blue Core upon capture.', available: true }
   ],
   'poke_774_special_indigo': [
     { type: 'special', label: 'Upcoming Meteor Shower', badgeColor: 'slate', description: 'Rolls out in an upcoming "Minior Showers" event window (2026–2027).', available: false }
   ],
   'poke_774_special_violet': [
     { type: 'special', label: 'Upcoming Meteor Shower', badgeColor: 'slate', description: 'Rolls out in an upcoming "Minior Showers" event window (2026–2027).', available: false }
+  ],
+
+  // ── Winter Holiday 2026 Costumes ───────────────────────────
+  'poke_114_costume_winter_2026': [
+    { type: 'event_exclusive', label: 'Event Costume', badgeColor: 'pink', description: 'Winter Holiday (December 22–28, 2026): rare wild encounter or GO Pass reward.', available: true }
+  ],
+  'poke_194_costume_winter_2026': [
+    { type: 'event_exclusive', label: 'Event Costume', badgeColor: 'pink', description: 'Winter Holiday (December 22–28, 2026): rare wild encounter or GO Pass reward.', available: true }
+  ],
+  'poke_465_costume_winter_2026': [
+    { type: 'event_exclusive', label: 'Event Costume', badgeColor: 'pink', description: 'Winter Holiday (December 22–28, 2026): 3-Star Raids.', available: true }
+  ],
+  'poke_980_costume_winter_2026': [
+    { type: 'event_exclusive', label: 'Event Costume', badgeColor: 'pink', description: 'Winter Holiday (December 22–28, 2026): 3-Star Raids.', available: true }
   ],
 
   // ── Mega Debuts ─────────────────────────────────────────────
@@ -772,7 +790,7 @@ const SPECIAL_NOTES: Record<number, string> = {
   720:  'Hoopa Confined and Unbound are obtainable via special events and research storylines.',
   721:  'Volcanion is a Mythical Pokémon obtainable via the "Pressure Rising" Special Research storyline (originally debuted during Pokémon GO Fest 2025).',
   771:  'Pyukumuku debuted (Shiny available) during the Tropical Paradise event (December 1–7, 2026) in 3-Star Raids and as a GO Pass reward.',
-  774:  'Minior (Meteor Form) debuted during the Orionids meteor shower event in October 2026, spawning in the wild from 5:00 PM to 9:00 PM local time. Catching it reveals its Core: Green Core debuted in the Orionids and Yellow Core in the Leonids (November 2026); other core colors debut in future meteor shower events.',
+  774:  'Minior (Meteor Form) debuted during the Orionids meteor shower event in October 2026, spawning in the wild from 5:00 PM to 9:00 PM local time. Catching it reveals its Core: Green Core debuted in the Orionids, Yellow Core in the Leonids (November 2026), and Red Core (Northern Hemisphere) and Blue Core (Southern Hemisphere) in the Geminids (December 2026); other core colors debut in future meteor shower events.',
   789:  'Cosmog is a rare reward from special research storylines.',
   794:  'Buzzwole appears in 5-Star Raids in the Americas & Greenland. Remote Raids are globally accessible.',
   795:  'Pheromosa appears in 5-Star Raids in Europe, MEA & India. Remote Raids are globally accessible.',
