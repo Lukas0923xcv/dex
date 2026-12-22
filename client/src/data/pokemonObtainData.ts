@@ -1634,6 +1634,20 @@ export function getAvailabilitySortRank(pokemon: {
 // ============================================================
 // AVAILABILITY FILTER HELPER
 // ============================================================
+
+// Evolution-only species whose pre-evolution may be event-only. The source's own tag decides,
+// so an entry stops counting as event-only once its source leaves the event lists.
+const EVOLUTION_SOURCES: Record<number, { dexNr: number; id: string }> = {
+  750: { dexNr: 749, id: 'poke_749_base' },                  // Mudsdale (Mudbray)
+  866: { dexNr: 122, id: 'poke_122_form_mr_mime_galarian' }, // Mr. Rime (Galarian Mr. Mime)
+  867: { dexNr: 562, id: 'poke_562_form_yamask_galarian' }   // Runerigus (Galarian Yamask)
+};
+
+function evolvesFromEventOnly(dexNr: number): boolean {
+  const source = EVOLUTION_SOURCES[dexNr];
+  return Boolean(source) && getPrimaryAvailabilityTag(source)?.type === 'event_exclusive';
+}
+
 export function matchesAvailabilityFilter(
   pokemon: {
     dexNr: number;
@@ -1653,6 +1667,7 @@ export function matchesAvailabilityFilter(
   }
 
   const tag = getPrimaryAvailabilityTag(pokemon);
+  const isEventEvolution = tag?.type === 'evolution_only' && evolvesFromEventOnly(pokemon.dexNr);
 
   switch (filter) {
     case 'wild':
@@ -1667,11 +1682,11 @@ export function matchesAvailabilityFilter(
     case 'egg':
       return tag?.type === 'egg_exclusive';
     case 'evolution':
-      return tag?.type === 'evolution_only';
+      return tag?.type === 'evolution_only' && !isEventEvolution;
     case 'research':
       return tag?.type === 'research' || tag?.type === 'paid_research';
     case 'event':
-      return tag?.type === 'event_exclusive' && tag?.shortLabel !== 'Costume';
+      return isEventEvolution || (tag?.type === 'event_exclusive' && tag?.shortLabel !== 'Costume');
     case 'costume':
       return (
         pokemon.category === 'costume' ||
