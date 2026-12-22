@@ -1635,18 +1635,41 @@ export function getAvailabilitySortRank(pokemon: {
 // AVAILABILITY FILTER HELPER
 // ============================================================
 
-// Evolution-only species whose pre-evolution may be event-only. The source's own tag decides,
-// so an entry stops counting as event-only once its source leaves the event lists.
+// Evolution-only species whose pre-evolution has a restricted source. They are filtered by that source's
+// own tag, so they follow along when the source moves to another list. Evolutions of wild species are not listed.
 const EVOLUTION_SOURCES: Record<number, { dexNr: number; id: string }> = {
-  750: { dexNr: 749, id: 'poke_749_base' },                  // Mudsdale (Mudbray)
+  // Event-only
+  750: { dexNr: 749, id: 'poke_749_base' }, // Mudsdale (Mudbray)
   866: { dexNr: 122, id: 'poke_122_form_mr_mime_galarian' }, // Mr. Rime (Galarian Mr. Mime)
-  867: { dexNr: 562, id: 'poke_562_form_yamask_galarian' }   // Runerigus (Galarian Yamask)
+  867: { dexNr: 562, id: 'poke_562_form_yamask_galarian' }, // Runerigus (Galarian Yamask)
+  // Biome
+  844: { dexNr: 843, id: 'poke_843_base' }, // Sandaconda (Silicobra)
+  961: { dexNr: 960, id: 'poke_960_base' }, // Wugtrio (Wiglett)
+  // Regional
+  512: { dexNr: 511, id: 'poke_511_base' }, // Simisage (Pansage)
+  514: { dexNr: 513, id: 'poke_513_base' }, // Simisear (Pansear)
+  516: { dexNr: 515, id: 'poke_515_base' }, // Simipour (Panpour)
+  // Eggs
+  237: { dexNr: 236, id: 'poke_236_base' }, // Hitmontop (Tyrogue)
+  552: { dexNr: 551, id: 'poke_551_base' }, // Krokorok (Sandile)
+  553: { dexNr: 551, id: 'poke_551_base' }, // Krookodile (Sandile)
+  625: { dexNr: 624, id: 'poke_624_base' }, // Bisharp (Pawniard)
+  630: { dexNr: 629, id: 'poke_629_base' }, // Mandibuzz (Vullaby)
+  637: { dexNr: 636, id: 'poke_636_base' }, // Volcarona (Larvesta)
+  673: { dexNr: 672, id: 'poke_672_base' }, // Gogoat (Skiddo)
+  758: { dexNr: 757, id: 'poke_757_base' }, // Salazzle (Salandit)
+  936: { dexNr: 935, id: 'poke_935_base' }, // Armarouge (Charcadet)
+  937: { dexNr: 935, id: 'poke_935_base' }, // Ceruledge (Charcadet)
+  966: { dexNr: 965, id: 'poke_965_base' }, // Revavroom (Varoom)
+  // Research
+  791: { dexNr: 789, id: 'poke_789_base' }, // Solgaleo (Cosmog)
+  792: { dexNr: 789, id: 'poke_789_base' }, // Lunala (Cosmog)
+  804: { dexNr: 803, id: 'poke_803_base' }, // Naganadel (Poipole)
+  892: { dexNr: 891, id: 'poke_891_base' }, // Urshifu (Kubfu)
+  // Special
+  809: { dexNr: 808, id: 'poke_808_base' }, // Melmetal (Meltan)
+  1000: { dexNr: 999, id: 'poke_999_base' }, // Gholdengo (Gimmighoul)
 };
-
-function evolvesFromEventOnly(dexNr: number): boolean {
-  const source = EVOLUTION_SOURCES[dexNr];
-  return Boolean(source) && getPrimaryAvailabilityTag(source)?.type === 'event_exclusive';
-}
 
 export function matchesAvailabilityFilter(
   pokemon: {
@@ -1666,8 +1689,12 @@ export function matchesAvailabilityFilter(
     return false;
   }
 
-  const tag = getPrimaryAvailabilityTag(pokemon);
-  const isEventEvolution = tag?.type === 'evolution_only' && evolvesFromEventOnly(pokemon.dexNr);
+  const ownTag = getPrimaryAvailabilityTag(pokemon);
+  const source = ownTag?.type === 'evolution_only' ? EVOLUTION_SOURCES[pokemon.dexNr] : undefined;
+  const tag = (source && getPrimaryAvailabilityTag(source)) || ownTag;
+
+  // Solgaleo and Lunala are also caught in raids
+  if (filter === 'raid' && ownTag?.shortLabel === 'Evo / Raid') return true;
 
   switch (filter) {
     case 'wild':
@@ -1682,11 +1709,11 @@ export function matchesAvailabilityFilter(
     case 'egg':
       return tag?.type === 'egg_exclusive';
     case 'evolution':
-      return tag?.type === 'evolution_only' && !isEventEvolution;
+      return tag?.type === 'evolution_only';
     case 'research':
       return tag?.type === 'research' || tag?.type === 'paid_research';
     case 'event':
-      return isEventEvolution || (tag?.type === 'event_exclusive' && tag?.shortLabel !== 'Costume');
+      return tag?.type === 'event_exclusive' && tag?.shortLabel !== 'Costume';
     case 'costume':
       return (
         pokemon.category === 'costume' ||
