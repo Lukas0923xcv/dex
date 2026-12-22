@@ -96,7 +96,9 @@ function formatCostumeName(costume) {
 
 // Megas present in the game data but not yet released in Pokémon GO (hidden until their debut).
 // Mega Clefable debuted November 28, 2026 (Clefable Super Mega Raid Day).
-const UNRELEASED_MEGA_IDS = new Set([]);
+const UNRELEASED_MEGA_IDS = new Set([
+  'FROSLASS_MEGA' // Debuts January 9, 2027 (Froslass Super Mega Raid Day)
+]);
 
 // PokeAPI HOME sprite IDs for Megas that have no GO sprite in the Game Master assets yet
 // (without this they would show the plain base species icon)
@@ -125,7 +127,7 @@ const EXTRA_EVENT_FORM_LABELS = {
   // '25:HORIZONS' is Captain Pikachu, which is already added from Bulbapedia
 };
 
-// Species available as Dynamax in Pokémon GO (as of December 3, 2026).
+// Species available as Dynamax in Pokémon GO (as of December 22, 2026).
 // Source: Game Master Dynamax data (Aug 2026) + debuts since then (Dialga, Palkia, Meltan, Melmetal, Regidrago,
 // Espurr on the November 23, 2026 Max Monday; Meowstic by evolving Dynamax Espurr).
 const DYNAMAX_DEX_NRS = [
@@ -139,7 +141,14 @@ const DYNAMAX_DEX_NRS = [
   849, 850, 851, 856, 857, 858, 861, 870, 884, 891, 892, 895
 ];
 
-// Gigantamax forms released in Pokémon GO (as of December 3, 2026)
+// Regional forms available as Dynamax. Alolan Sandshrew debuted on the December 21, 2026 Max Monday;
+// Alolan Sandslash by evolving it.
+const DYNAMAX_REGIONAL_FORMS = [
+  { baseId: 'poke_27_form_sandshrew_alola', region: 'alola' },
+  { baseId: 'poke_28_form_sandslash_alola', region: 'alola' }
+];
+
+// Gigantamax forms released in Pokémon GO (as of December 22, 2026)
 const GIGANTAMAX_DEX_NRS = [3, 6, 9, 12, 25, 52, 68, 94, 99, 131, 143, 569, 812, 815, 818, 849, 861, 884];
 // PokeAPI HOME sprite IDs for each Gigantamax form (fallback when no GO sprite exists yet)
 const GIGANTAMAX_HOME_IDS = {
@@ -155,18 +164,22 @@ const GIGANTAMAX_NO_GO_SPRITE = new Set([25, 884]);
  */
 function buildMaxEntries(items) {
   const baseByDex = new Map(items.filter(p => p.category === 'standard').map(p => [p.dexNr, p]));
+  const byId = new Map(items.map(p => [p.id, p]));
   const out = [];
-  for (const dexNr of DYNAMAX_DEX_NRS) {
-    const base = baseByDex.get(dexNr);
+  const dynamaxSources = [
+    ...DYNAMAX_DEX_NRS.map(dexNr => ({ base: baseByDex.get(dexNr) })),
+    ...DYNAMAX_REGIONAL_FORMS.map(({ baseId, region }) => ({ base: byId.get(baseId), region }))
+  ];
+  for (const { base, region } of dynamaxSources) {
     if (!base) continue;
     const name = `Dynamax ${base.name}`;
     out.push({
-      id: `poke_${dexNr}_dynamax`,
-      dexNr,
+      id: `poke_${base.dexNr}_dynamax${region ? `_${region}` : ''}`,
+      dexNr: base.dexNr,
       name,
       names: { English: name },
-      formId: 'DYNAMAX',
-      formName: 'Dynamax',
+      formId: region ? `DYNAMAX_${region.toUpperCase()}` : 'DYNAMAX',
+      formName: region ? `Dynamax ${base.formName}` : 'Dynamax',
       category: 'dynamax',
       generation: base.generation,
       type1: base.type1,
@@ -542,6 +555,8 @@ async function main() {
       forms.forEach((rf) => {
         const formKey = rf.formId || rf.form || 'REGION';
         const isRegional = formKey.includes('ALOLA') || formKey.includes('GALAR') || formKey.includes('HISUI') || formKey.includes('PALDEA');
+        // Hisuian Sliggoo & Goodra are added by hand in specialForms; adding them here too would duplicate them
+        if (dexNr === 705 || dexNr === 706) return;
         if (!isRegional) return; // Skip non-regional forms (like Unown, Furfrou trims, etc.) to prevent duplicate/broken fallback sprites
 
         const formId = `poke_${dexNr}_form_${formKey.toLowerCase()}`;
@@ -1475,13 +1490,14 @@ async function main() {
 
   // Minior (Core Forms - Meteor Form is base)
   // Green Core debuted in Orionids (Oct 2026), Yellow Core in Leonids (Nov 2026),
+  // Red Core (Northern Hemisphere) and Blue Core (Southern Hemisphere) in Geminids (Dec 2026),
   // other Cores roll out during future meteor showers
   const miniorCores = [
-    { id: 'RED', label: 'Red Core', german: 'Roter Kern', pokeApiId: 10136, released: false },
+    { id: 'RED', label: 'Red Core', german: 'Roter Kern', pokeApiId: 10136, released: true },
     { id: 'ORANGE', label: 'Orange Core', german: 'Orangener Kern', pokeApiId: 10137, released: false },
     { id: 'YELLOW', label: 'Yellow Core', german: 'Gelber Kern', pokeApiId: 10138, released: true },
     { id: 'GREEN', label: 'Green Core', german: 'Grüner Kern', pokeApiId: 10139, released: true },
-    { id: 'BLUE', label: 'Blue Core', german: 'Hellblauer Kern', pokeApiId: 10140, released: false },
+    { id: 'BLUE', label: 'Blue Core', german: 'Hellblauer Kern', pokeApiId: 10140, released: true },
     { id: 'INDIGO', label: 'Indigo Core', german: 'Blauer Kern', pokeApiId: 10141, released: false },
     { id: 'VIOLET', label: 'Violet Core', german: 'Violetter Kern', pokeApiId: 10142, released: false }
   ];
@@ -1739,6 +1755,28 @@ async function main() {
       dexNr: 854, name: 'Sinistea (Bow)', formId: 'HALLOWEEN_2026', formName: 'Bow', gen: 8, type1: 'Ghost', type2: null,
       spriteUrl: 'https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm854.fPHONY.icon.png',
       shinySpriteUrl: 'https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm854.fPHONY.s.icon.png'
+    },
+
+    // Winter Holiday 2026 debuts (December 22, 2026, Shiny available). Base GO icons until costume sprites are published.
+    {
+      dexNr: 114, name: 'Tangela (Holiday Attire)', formId: 'WINTER_2026', formName: 'Holiday Attire', gen: 1, type1: 'Grass', type2: null,
+      spriteUrl: 'https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm114.icon.png',
+      shinySpriteUrl: 'https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm114.s.icon.png'
+    },
+    {
+      dexNr: 194, name: 'Paldean Wooper (Holiday Attire)', formId: 'WINTER_2026', formName: 'Holiday Attire', gen: 9, type1: 'Poison', type2: 'Ground',
+      spriteUrl: 'https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm194.fPALDEA.icon.png',
+      shinySpriteUrl: 'https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm194.fPALDEA.s.icon.png'
+    },
+    {
+      dexNr: 465, name: 'Tangrowth (Holiday Attire)', formId: 'WINTER_2026', formName: 'Holiday Attire', gen: 4, type1: 'Grass', type2: null,
+      spriteUrl: 'https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm465.icon.png',
+      shinySpriteUrl: 'https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm465.s.icon.png'
+    },
+    {
+      dexNr: 980, name: 'Clodsire (Holiday Attire)', formId: 'WINTER_2026', formName: 'Holiday Attire', gen: 9, type1: 'Poison', type2: 'Ground',
+      spriteUrl: 'https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm980.icon.png',
+      shinySpriteUrl: 'https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon/pm980.s.icon.png'
     }
   ];
 
@@ -1841,7 +1879,8 @@ async function main() {
     782, 783, 784, 785, 786, 787, 788, 791, 792, 793, 794, 795, 796, 797, 798,
     799, 800, 808, 809, 813, 814, 815, 816, 817, 818, 827, 828, 850, 851, 866,
     872, 873, 894, 895, 901, 948, 949, 965, 966, 968, 971, 972, 973, // 971/972: Shiny Greavard debuted Halloween 2026
-    771 // Pyukumuku debuted with its Shiny (Tropical Paradise, December 1, 2026)
+    771, // Pyukumuku debuted with its Shiny (Tropical Paradise, December 1, 2026)
+    837, 838, 839 // Shiny Rolycoly debuted December 22, 2026 (Winter Holiday)
   ];
 
   // Shiny locked species in Pokemon GO (never shiny):
