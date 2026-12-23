@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef, useDeferredValue } from 'react';
 import { Pokemon, CustomCollection, TrackingMode, FilterState, BackupData, SingleCollectionBackup, UserAccount, DexScope, ProgressFeature, ThemePreference } from '../types';
 import { storage, StorageStatus } from '../services/storage';
-import { isPokemonInRegion } from '../utils/regions';
+import { isPokemonInRegion, regionRank } from '../utils/regions';
 import { getPrimaryAvailabilityTag, matchesAvailabilityFilter } from '../data/pokemonObtainData';
 import { compareFormsWithinSpecies } from '../utils/formSorting';
 import { filterPresetPool, isRegionalForm as isRegionalFormEntry, toStat, PresetMode } from '../utils/viewPools';
@@ -608,6 +608,11 @@ export function useDex() {
     // 6. Sort Order: Guarantee Base Form ALWAYS precedes Alternate & Gender Forms!
     // (copy first: scopePool is shared with the stats memo and must not be mutated)
     return [...result].sort((a, b) => {
+      // Region first, so Alolan Vulpix sorts under Alola and not next to Kantonian Vulpix
+      if (filters.sortBy === 'regionAsc') {
+        const r = regionRank(a) - regionRank(b);
+        if (r !== 0) return r;
+      }
       if (a.dexNr === b.dexNr) {
         return compareFormsWithinSpecies(a, b);
       }

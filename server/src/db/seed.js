@@ -1,4 +1,5 @@
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 const db = require('./index');
 
@@ -11,7 +12,12 @@ function seedDatabase(force = false) {
     return;
   }
 
-  const pokemonList = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+  const raw = fs.readFileSync(jsonPath, 'utf8');
+  const pokemonList = JSON.parse(raw);
+  // Counts alone miss changes that keep them equal (new sprites, types, names), so the file hash is compared too
+  db.exec('CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)');
+  const dataHash = crypto.createHash('sha256').update(raw).digest('hex');
+  const hashRow = db.prepare("SELECT value FROM app_meta WHERE key = 'pokemon_data_hash'").get();
   const countRow = db.prepare('SELECT COUNT(*) as count FROM pokemon').get();
   const releasedCountRow = db.prepare('SELECT COUNT(*) as count FROM pokemon WHERE released_in_go = 1').get();
   const shadowCountRow = db.prepare('SELECT COUNT(*) as count FROM pokemon WHERE has_shadow = 1').get();
@@ -19,7 +25,7 @@ function seedDatabase(force = false) {
   const expectedReleasedCount = pokemonList.filter(p => p.releasedInGo).length;
   const expectedShadowCount = pokemonList.filter(p => p.hasShadow).length;
   const expectedShadowShinyCount = pokemonList.filter(p => p.hasShadowShiny).length;
-  if (!force && countRow && countRow.count === pokemonList.length && releasedCountRow && releasedCountRow.count === expectedReleasedCount && shadowCountRow && shadowCountRow.count >= expectedShadowCount && shadowShinyCountRow && shadowShinyCountRow.count >= expectedShadowShinyCount) {
+  if (!force && hashRow && hashRow.value === dataHash && countRow && countRow.count === pokemonList.length && releasedCountRow && releasedCountRow.count === expectedReleasedCount && shadowCountRow && shadowCountRow.count >= expectedShadowCount && shadowShinyCountRow && shadowShinyCountRow.count >= expectedShadowShinyCount) {
     console.log(`Database already up-to-date with ${countRow.count} Pokémon (${releasedCountRow.count} released), ${shadowCountRow.count} Shadow/Crypto records, and ${shadowShinyCountRow.count} Shadow Shiny records.`);
     return;
   }
@@ -87,6 +93,7 @@ function seedDatabase(force = false) {
         p.names ? JSON.stringify(p.names) : null
       );
     }
+    db.prepare("INSERT INTO app_meta (key, value) VALUES ('pokemon_data_hash', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(dataHash);
     db.exec('COMMIT;');
     console.log(`Seeding/updating completed successfully: ${pokemonList.length} records processed.`);
   } catch (err) {

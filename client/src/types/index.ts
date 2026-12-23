@@ -93,7 +93,7 @@ export type AvailabilityFilterType =
   | 'costume'
   | 'special';
 
-export type SortOption = 'dexAsc' | 'dexDesc' | 'nameAsc' | 'typeAsc';
+export type SortOption = 'dexAsc' | 'dexDesc' | 'nameAsc' | 'typeAsc' | 'regionAsc';
 
 export interface FilterState {
   search: string;

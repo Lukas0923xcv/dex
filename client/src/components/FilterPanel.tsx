@@ -42,6 +42,7 @@ export const SORTS: Array<{ id: SortOption; label: string; short: string }> = [
   { id: 'dexDesc', label: 'Dex number, high first', short: 'Dex ↓' },
   { id: 'nameAsc', label: 'Name', short: 'Name' },
   { id: 'typeAsc', label: 'Type', short: 'Type' },
+  { id: 'regionAsc', label: 'Region', short: 'Region' },
 ];
 
 /** Which of the "Show only" toggles make sense in the current view */
