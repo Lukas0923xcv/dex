@@ -106,3 +106,12 @@ export function isPokemonInRegion(
   if (regionId === 'all') return true;
   return getPokemonRegion(p) === regionId;
 }
+
+/** Region order for sorting: games order, Hisui between Galar and Paldea, unknown last */
+const REGION_SORT_ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 85, 9, 0];
+
+/** Sort rank of a Pokémon's region; regional forms rank with their own region */
+export function regionRank(p: { generation: number; formName?: string; formId?: string; id?: string }): number {
+  const i = REGION_SORT_ORDER.indexOf(getPokemonRegion(p) as number);
+  return i === -1 ? REGION_SORT_ORDER.length : i;
+}

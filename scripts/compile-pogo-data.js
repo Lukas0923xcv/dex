@@ -101,11 +101,30 @@ const UNRELEASED_MEGA_IDS = new Set([
 ]);
 
 // PokeAPI HOME sprite IDs for Megas that have no GO sprite in the Game Master assets yet
-// (without this they would show the plain base species icon)
+// (without this they would show the plain base species icon). IDs from PokeAPI data/v2/csv/pokemon.csv,
+// each checked to have a normal and a shiny HOME render (December 23, 2026).
 const MEGA_HOME_IDS = {
+  RAICHU_MEGA_X: 10304,
+  RAICHU_MEGA_Y: 10305,
   CLEFABLE_MEGA: 10278,
-  CHANDELURE_MEGA: 10291
+  STARMIE_MEGA: 10280,
+  SKARMORY_MEGA: 10284,
+  STARAPTOR_MEGA: 10308,
+  FROSLASS_MEGA: 10285,
+  CHANDELURE_MEGA: 10291,
+  CHESNAUGHT_MEGA: 10292,
+  DELPHOX_MEGA: 10293,
+  GRENINJA_MEGA: 10294,
+  FALINKS_MEGA: 10303
 };
+
+// Primal Kyogre and Groudon have GO icons (pmNNN.fPRIMAL), but upstream points them at the base icon.
+// The PokeAPI IDs are only used for the official artwork.
+const PRIMAL_POKEAPI_IDS = {
+  KYOGRE_PRIMAL: 10077,
+  GROUDON_PRIMAL: 10078
+};
+const GO_ASSET_BASE = 'https://raw.githubusercontent.com/pokemon-go-api/assets/main/Pokemon';
 
 // Event forms the generic costume detection misses (they use form IDs without a year/costume keyword)
 const EXTRA_EVENT_FORM_LABELS = {
@@ -519,9 +538,15 @@ async function main() {
           const megaHomeId = MEGA_HOME_IDS[mega.id];
           const megaHome = megaHomeId && `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/${megaHomeId}.png`;
           const megaHomeShiny = megaHomeId && `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/home/shiny/${megaHomeId}.png`;
+          const primalId = PRIMAL_POKEAPI_IDS[mega.id];
+          const primalIcon = primalId && `${GO_ASSET_BASE}/pm${dexNr}.fPRIMAL.icon.png`;
+          const primalShiny = primalId && `${GO_ASSET_BASE}/pm${dexNr}.fPRIMAL.s.icon.png`;
           // Upstream points Megas without GO art at the plain base icon, so a HOME render wins over it
-          const megaSprite = megaHome || mega.assets?.image || entry.assets?.image || homeFallback;
-          const megaShiny = megaHomeShiny || mega.assets?.shinyImage || entry.assets?.shinyImage || homeShinyFallback;
+          const megaSprite = primalIcon || megaHome || mega.assets?.image || entry.assets?.image || homeFallback;
+          const megaShiny = primalShiny || megaHomeShiny || mega.assets?.shinyImage || entry.assets?.shinyImage || homeShinyFallback;
+          if (!primalIcon && !megaHome && (!mega.assets?.image || mega.assets.image === entry.assets?.image)) {
+            console.warn(`[mega] ${mega.id} has no own sprite and shows the base icon; add it to MEGA_HOME_IDS`);
+          }
 
           allItems.push({
             id: megaId,
@@ -538,7 +563,7 @@ async function main() {
             shinySpriteUrl: megaShiny,
             fallbackSpriteUrl: homeFallback,
             fallbackShinyUrl: homeShinyFallback,
-            officialArtworkUrl: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${megaHomeId || dexNr}.png`,
+            officialArtworkUrl: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${megaHomeId || primalId || dexNr}.png`,
             hasShiny: true,
             isMega: true,
             isForm: false,

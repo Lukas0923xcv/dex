@@ -6,6 +6,7 @@ import {
 import { useApp, LIST_TYPE_LABELS, VIEW_META, listTypeOf } from '../context/AppContext';
 import { PresetMode } from '../utils/viewPools';
 import { PokemonGrid } from '../components/PokemonGrid';
+import { ListUpdateNotice } from '../components/ListUpdateNotice';
 import { ListTable, useTrackers } from '../components/ListTable';
 import {
   FilterSheet, FilterSidePanel, REGIONS, SORTS, regionLabel, resetSecondaryFilters, useActiveFilterChips, useFilterCount
@@ -59,7 +60,7 @@ export const DexView: React.FC = () => {
   const filterCountPhone = useFilterCount(true);
   const trackers = useTrackers();
   const account = accounts.find(a => a.id === activeAccountId);
-  const showRegionChips = !isList;
+  const showRegionChips = true;
   const layout = listLayout;
 
   // Close the desktop filter panel when switching to phone layout
@@ -318,6 +319,7 @@ export const DexView: React.FC = () => {
           )}
         </div>
 
+        {isList && <ListUpdateNotice />}
         {activeChipsRow}
         {results}
 
@@ -403,6 +405,7 @@ export const DexView: React.FC = () => {
           </div>
         )}
 
+        {isList && <ListUpdateNotice />}
         {activeChipsRow}
         {results}
       </div>
