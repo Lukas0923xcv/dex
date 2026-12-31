@@ -33,14 +33,14 @@ export const App: React.FC = () => {
   const dex = useDex();
   const {
     activeAccountId, pokemonList, collections, mode, filters, loading,
-    setMode, setFilters, toggleCaught, isCaughtInView
+    setMode, setFilters, toggleCaught, isCaughtInView, listIsCurrent
   } = dex;
 
   const isDesktop = useIsDesktop();
   const isWide = useIsWide();
   const [page, setPageState] = useState<Page>('home');
   const [statsVersion, setStatsVersion] = useState(0);
-  const viewStats = useViewStats(activeAccountId, mode, pokemonList, statsVersion);
+  const viewStats = useViewStats(activeAccountId, mode, pokemonList, statsVersion, listIsCurrent);
   const [firstRun, setFirstRun] = useState(() => needsFirstRun());
 
   // Overlays

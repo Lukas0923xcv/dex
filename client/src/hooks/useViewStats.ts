@@ -14,7 +14,9 @@ export function useViewStats(
   accountId: string,
   mode: TrackingMode,
   pokemonList: Pokemon[],
-  version: number
+  version: number,
+  /** False while the list still holds the previously open view's flags. */
+  listIsCurrent: boolean
 ): Record<PresetMode, ViewStat> {
   const [summary, setSummary] = useState<Record<string, Record<string, Flags>>>({});
 
@@ -37,11 +39,11 @@ export function useViewStats(
     for (const m of PRESET_MODES) {
       const pool = pools[m];
       const progress = summary[m] || {};
-      const caught = m === mode
+      const caught = m === mode && listIsCurrent
         ? pool.filter(p => isCaughtForPreset(p, m)).length
         : pool.filter(p => isCaughtForPreset(progress[p.id], m)).length;
       out[m] = toStat(caught, pool.length);
     }
     return out;
-  }, [pools, summary, mode]);
+  }, [pools, summary, mode, listIsCurrent]);
 }
