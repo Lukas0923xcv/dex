@@ -85,10 +85,19 @@ class StorageAdapter {
     }
   }
 
-  public async init(): Promise<StorageStatus> {
-    if (this.isInitialized) {
-      return this.getStatus();
+  private initPromise: Promise<StorageStatus> | null = null;
+
+  /** Callers during startup share one connection attempt. */
+  public init(): Promise<StorageStatus> {
+    if (this.isInitialized) return Promise.resolve(this.getStatus());
+    if (!this.initPromise) {
+      const attempt = this.connect().finally(() => { if (this.initPromise === attempt) this.initPromise = null; });
+      this.initPromise = attempt;
     }
+    return this.initPromise;
+  }
+
+  private async connect(): Promise<StorageStatus> {
 
     this.migrateLegacyProgressIfAny();
 
@@ -132,6 +141,7 @@ class StorageAdapter {
       localStorage.removeItem(STORAGE_KEYS.REMOTE_API_URL);
     }
     this.isInitialized = false;
+    this.initPromise = null;
     this.detectEnvironment();
   }
 
@@ -152,6 +162,7 @@ class StorageAdapter {
       localStorage.removeItem(STORAGE_KEYS.FORCE_LOCAL);
     }
     this.isInitialized = false;
+    this.initPromise = null;
   }
 
   public getApiKey(): string {
@@ -484,6 +495,9 @@ class StorageAdapter {
   // --- Per-view progress summary (sidebar / switcher percentages) ---
   /** Caught / shiny / shadow flags per dex-view scope for one account. */
   public async getProgressSummary(accountId: string = 'default', scopes: string[]): Promise<Record<string, Record<string, { caught?: boolean; shinyCaught?: boolean; shadowCaught?: boolean }>>> {
+    // Runs on first render, before the server connection is known. Without waiting, the percentages
+    // came from this device's localStorage instead of the server.
+    await this.init();
     if (this.isConnectedToBackend) {
       try {
         const res = await this.fetchWithTimeout(`${this.backendUrl}/api/progress/summary?accountId=${encodeURIComponent(accountId)}`);
@@ -1477,15 +1491,6 @@ class StorageAdapter {
         const parsed = JSON.parse(data);
         this.progressCache.set(key, parsed);
         return parsed;
-      }
-      if (scope === 'form') {
-        const standardData = localStorage.getItem(this.getProgressKey(accountId, 'standard'));
-        if (standardData) {
-          localStorage.setItem(this.getProgressKey(accountId, 'form'), standardData);
-          const parsed = JSON.parse(standardData);
-          this.progressCache.set(key, parsed);
-          return parsed;
-        }
       }
     } catch {
       // ignore

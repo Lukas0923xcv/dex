@@ -405,10 +405,13 @@ try {
   console.warn('Progress v2 migration note:', e.message);
 }
 
-// Auto-seed 'form' scope in user_progress_v2 if 'form' scope is empty
+// One-time copy of standard progress into the 'form' scope, from when both views shared one scope.
+// The flag matters: without it, every restart refilled All Forms after a reset or for new installs.
 try {
+  db.exec('CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)');
+  const formSeeded = db.prepare("SELECT value FROM app_meta WHERE key = 'form_scope_seeded'").get();
   const formCount = db.prepare("SELECT COUNT(*) as count FROM user_progress_v2 WHERE dex_scope = 'form'").get();
-  if (!formCount || formCount.count === 0) {
+  if (!formSeeded && (!formCount || formCount.count === 0)) {
     const standardCount = db.prepare("SELECT COUNT(*) as count FROM user_progress_v2 WHERE dex_scope = 'standard'").get();
     if (standardCount && standardCount.count > 0) {
       console.log('Seeding form dex_scope from standard progress...');
@@ -426,6 +429,9 @@ try {
         WHERE dex_scope = 'standard';
       `);
     }
+  }
+  if (!formSeeded) {
+    db.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('form_scope_seeded', '1')").run();
   }
 } catch (e) {
   console.warn('Form scope migration note:', e.message);

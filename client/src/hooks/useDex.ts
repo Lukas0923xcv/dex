@@ -157,7 +157,12 @@ export function useDex() {
   });
 
   // Load initial data
+  // Only the newest request may write state: a slow response for the previous view would otherwise
+  // put that view's caught flags into the one now open.
+  const refreshSeq = useRef(0);
+  const [loadedScope, setLoadedScope] = useState<string | null>(null);
   const refreshData = useCallback(async () => {
+    const seq = ++refreshSeq.current;
     try {
       const status = await storage.init();
       setStorageStatus(status);
@@ -168,7 +173,9 @@ export function useDex() {
         storage.getCollections(activeAccountId)
       ]);
 
+      if (seq !== refreshSeq.current) return;
       setAccounts(accs);
+      setLoadedScope(`${activeAccountId}|${activeScope}`);
       setPokemonList(pokes.filter(p => p.releasedInGo));
       setCollections(colls);
       setFilters(f => {
@@ -180,7 +187,7 @@ export function useDex() {
     } catch (err) {
       console.error('Failed to initialize dex tracker:', err);
     } finally {
-      setLoading(false);
+      if (seq === refreshSeq.current) setLoading(false);
     }
   }, [activeAccountId, activeScope]);
 
@@ -686,6 +693,7 @@ export function useDex() {
   }, [activeAccountId, refreshData]);
 
   return {
+    listIsCurrent: loadedScope === `${activeAccountId}|${activeScope}`,
     accounts,
     activeAccountId,
     activeScope,
